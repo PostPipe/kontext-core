@@ -1,0 +1,438 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ──────────────────────────────────────────────
+   DARK MODE — Developer IDE aesthetic
+   Deep navy-charcoal base, vibrant violet accents
+────────────────────────────────────────────── */
+:root,
+.dark {
+  --bg-primary:   #1C1C1C;
+  --bg-secondary: #242424;
+  --bg-card:      #2A2A2A;
+  --bg-card-hover:#323232;
+  --bg-sidebar:   #1A1A1A;
+  --bg-input:     #1E1E1E;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-card:   rgba(255, 255, 255, 0.12);
+  --border-active: rgba(255, 255, 255, 0.35);
+
+  --accent-violet:       #CCCCCC;
+  --accent-violet-light: #FFFFFF;
+  --accent-cyan:         #38BDF8;
+  --accent-cyan-dim:     rgba(56, 189, 248, 0.08);
+  --accent-green:        #34D399;
+  --accent-red:          #F87171;
+  --accent-amber:        #FBBF24;
+
+  --text-primary:   #CCCCCC;
+  --text-secondary: #969696;
+  --text-muted:     #666666;
+  --text-mono:      #9CDCFE;
+  --logo-neutral:   #FFFFFF;
+
+  --glow-violet: 0 0 16px rgba(255, 255, 255, 0.05);
+  --glow-cyan:   0 0 12px rgba(56, 189, 248, 0.1);
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+  --transition-slow: 400ms ease;
+
+  /* Grid overlay */
+  --grid-color: rgba(255, 255, 255, 0.02);
+  /* Glass */
+  --glass-bg:   rgba(30, 30, 30, 0.75);
+  /* Code block */
+  --code-bg:    rgba(24, 24, 24, 0.9);
+  --code-color: #E1E1E1;
+  /* Toggle */
+  --toggle-bg:  rgba(255, 255, 255, 0.06);
+  --toggle-hover: rgba(255, 255, 255, 0.12);
+  --toggle-border: rgba(255, 255, 255, 0.15);
+  --toggle-color: #FFFFFF;
+
+  /* Primary Button variables */
+  --btn-primary-bg:       #FFFFFF;
+  --btn-primary-color:    #1E1E1E;
+  --btn-primary-hover-bg: #E2E8F0;
+  --btn-primary-shadow:   0 4px 12px rgba(255, 255, 255, 0.08);
+
+  /* Hover & Active states */
+  --bg-action-hover:      rgba(255, 255, 255, 0.06);
+  --bg-action-active:     rgba(255, 255, 255, 0.12);
+  --border-action-active: rgba(255, 255, 255, 0.18);
+  --gradient-hover:       linear-gradient(135deg, rgba(255, 255, 255, 0.03), transparent);
+}
+
+/* ──────────────────────────────────────────────
+   LIGHT MODE — Clean, soft, developer-focused
+   Warm white base, minimal contrast, violet accents
+────────────────────────────────────────────── */
+.light {
+  --bg-primary:   #F5F7FA;
+  --bg-secondary: #EAECF0;
+  --bg-card:      #FFFFFF;
+  --bg-card-hover:#F0F3F8;
+  --bg-sidebar:   #F0F2F7;
+  --bg-input:     #FFFFFF;
+
+  --border-subtle: rgba(30, 37, 54, 0.08);
+  --border-card:   rgba(30, 37, 54, 0.12);
+  --border-active: rgba(30, 37, 54, 0.35);
+
+  --accent-violet:       #1E2536;
+  --accent-violet-light: #000000;
+  --accent-cyan:         #0EA5E9;
+  --accent-cyan-dim:     rgba(14, 165, 233, 0.08);
+  --accent-green:        #059669;
+  --accent-red:          #DC2626;
+  --accent-amber:        #D97706;
+
+  --text-primary:   #1E2536;
+  --text-secondary: #5A6474;
+  --text-muted:     #9AA3AF;
+  --text-mono:      #0F172A;
+  --logo-neutral:   #1E2536;
+
+  --glow-violet: 0 2px 12px rgba(0, 0, 0, 0.05);
+  --glow-cyan:   0 2px 12px rgba(14, 165, 233, 0.12);
+
+  /* Grid overlay */
+  --grid-color: rgba(30, 37, 54, 0.02);
+  /* Glass */
+  --glass-bg:   rgba(255, 255, 255, 0.75);
+  /* Code block */
+  --code-bg:    rgba(240, 242, 248, 0.9);
+  --code-color: #1E2536;
+  /* Toggle */
+  --toggle-bg:  rgba(0, 0, 0, 0.04);
+  --toggle-hover: rgba(0, 0, 0, 0.08);
+  --toggle-border: rgba(0, 0, 0, 0.12);
+  --toggle-color: #1E2536;
+
+  /* Primary Button variables */
+  --btn-primary-bg:       #1E2536;
+  --btn-primary-color:    #FFFFFF;
+  --btn-primary-hover-bg: #0F141F;
+  --btn-primary-shadow:   0 4px 12px rgba(30, 37, 54, 0.15);
+
+  /* Hover & Active states */
+  --bg-action-hover:      rgba(0, 0, 0, 0.05);
+  --bg-action-active:     rgba(0, 0, 0, 0.08);
+  --border-action-active: rgba(0, 0, 0, 0.12);
+  --gradient-hover:       linear-gradient(135deg, rgba(0, 0, 0, 0.02), transparent);
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  overflow: hidden;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Background grid pattern */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Ambient glow — dark only */
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px;
+  left: -100px;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.03) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.light body::after {
+  display: none;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.3); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(128, 128, 128, 0.5); }
+
+/* Typography */
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+/* Glass card */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-card);
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+/* Shimmer animation */
+@keyframes shimmer {
+  0% { background-position: -1000px 0; }
+  100% { background-position: 1000px 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover) 50%, var(--bg-card) 75%);
+  background-size: 1000px 100%;
+  animation: shimmer 2s infinite linear;
+  border-radius: var(--radius-sm);
+}
+
+/* Fade in animation */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+  animation: fadeIn var(--transition-base) forwards;
+}
+
+/* Slide in from right */
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.slide-in-right {
+  animation: slideInRight var(--transition-base) forwards;
+}
+
+/* Pulse dot animation */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.8); }
+}
+
+/* ──────────────────────────────────────────────
+   Theme Toggle Button
+────────────────────────────────────────────── */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--toggle-border);
+  background: var(--toggle-bg);
+  color: var(--toggle-color);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.theme-toggle-btn:hover {
+  background: var(--toggle-hover);
+  border-color: var(--accent-violet);
+  transform: scale(1.05);
+}
+
+/* ──────────────────────────────────────────────
+   Button base
+────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-color);
+  box-shadow: var(--btn-primary-shadow);
+  border: 1px solid transparent;
+}
+
+.btn-primary:hover {
+  background: var(--btn-primary-hover-bg);
+  color: var(--btn-primary-color);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.btn-ghost:hover {
+  background: var(--bg-action-hover);
+  color: var(--text-primary);
+  border-color: var(--border-card);
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--accent-red);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.btn-danger:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+/* ──────────────────────────────────────────────
+   Badge
+────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.badge-green {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--accent-green);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.badge-violet {
+  background: var(--bg-action-hover);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.badge-cyan {
+  background: var(--accent-cyan-dim);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(34, 211, 238, 0.2);
+}
+
+/* ──────────────────────────────────────────────
+   Input
+────────────────────────────────────────────── */
+.input {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color var(--transition-fast), background var(--transition-base);
+}
+
+.input:focus {
+  border-color: var(--accent-violet);
+  box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.15);
+}
+
+.input::placeholder { color: var(--text-muted); }
+
+/* ──────────────────────────────────────────────
+   Tag
+────────────────────────────────────────────── */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.tag-proposed { background: rgba(245, 158, 11, 0.12); color: var(--accent-amber); }
+.tag-accepted { background: rgba(16, 185, 129, 0.12); color: var(--accent-green); }
+.tag-rejected { background: rgba(239, 68, 68, 0.12);  color: var(--accent-red); }
+
+/* ──────────────────────────────────────────────
+   Permission Alert Box
+────────────────────────────────────────────── */
+.permission-info {
+  background: rgba(56, 189, 248, 0.05);
+  border: 1px dashed rgba(56, 189, 248, 0.22);
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+.permission-info-title {
+  color: var(--accent-cyan);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.permission-info p { line-height: 1.4; }
+.permission-info code {
+  background: rgba(56, 189, 248, 0.1);
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: var(--text-primary);
+  font-family: monospace;
+}
+
+/* ──────────────────────────────────────────────
+   Select dropdown
+────────────────────────────────────────────── */
+select.input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234A5568' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+  cursor: pointer;
+}
+
+select.input option {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}

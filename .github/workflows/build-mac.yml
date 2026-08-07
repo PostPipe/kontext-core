@@ -1,0 +1,57 @@
+name: Build macOS DMG
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python Dependencies
+        run: |
+          cd core
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Build Core Executables
+        run: |
+          cd core
+          pyinstaller kontext-core.spec --clean
+          pyinstaller kontext-mcp.spec --clean
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: 'ui/package-lock.json'
+
+      - name: Install UI Dependencies
+        run: |
+          cd ui
+          npm ci
+
+      - name: Build Electron Mac App
+        run: |
+          cd ui
+          npm run electron:build:mac -- -c.directories.output=release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kontext-Mac-Installer
+          path: ui/release/*.dmg

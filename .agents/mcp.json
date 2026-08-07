@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kontext": {
+      "command": "python",
+      "args": ["d:/Codes/kontext/core/mcp_server.py"]
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "name": "ui",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Kontext Memory Engine",
+  "author": "postpipe",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "electron:dev": "cross-env NODE_ENV=development concurrently -k \"npm run dev\" \"wait-on http://localhost:5173 && electron .\"",
+    "electron:build": "npm run build && electron-builder",
+    "electron:build:mac": "npm run build && electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.kontext.app",
+    "productName": "Kontext",
+    "directories": {
+      "output": "C:/Users/Souro/kontext-dist"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "public/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../core/dist",
+        "to": "core",
+        "filter": [
+          "kontext-core.exe",
+          "kontext-mcp.exe",
+          "kontext-core",
+          "kontext-mcp"
+        ]
+      }
+    ],
+    "mac": {
+      "target": "dmg",
+      "icon": "public/Kontext.png"
+    },
+    "dmg": {
+      "title": "${productName} ${version}",
+      "icon": "public/Kontext.png"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "public/Kontext.png",
+      "signtoolOptions": {
+        "publisherName": "postpipe"
+      }
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": true,
+      "license": "license.txt",
+      "createDesktopShortcut": true,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.21.0",
+    "motion": "^12.42.0",
+    "next-themes": "^0.4.6",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "tailwind-merge": "^3.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.2",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.2",
+    "concurrently": "^10.0.3",
+    "cross-env": "^10.1.0",
+    "electron": "^42.5.0",
+    "electron-builder": "^26.15.3",
+    "oxlint": "^1.69.0",
+    "sharp": "^0.35.2",
+    "typescript": "~6.0.2",
+    "vite": "^8.1.0",
+    "wait-on": "^9.0.10"
+  }
+}

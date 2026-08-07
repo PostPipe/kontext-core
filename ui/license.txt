@@ -1,0 +1,17 @@
+Kontext - Terms and Conditions of Use
+
+By installing and using Kontext ("the Software"), you agree to the following terms and conditions:
+
+1. DISCLAIMER OF LIABILITY
+This Software acts as a memory engine connecting with Large Language Models (LLMs). The Software and its generated outputs are provided "as is" and "as available". The developers and publisher (postpipe) are not responsible or liable for any data loss, memory mismatch, corrupted states, or hallucinations/mistakes made by the LLMs. You use this software entirely at your own risk.
+
+2. SYSTEM REQUIREMENTS & PORT USAGE
+The Software requires the use of network ports on your local machine to function correctly. Specifically, the Core Engine binds to port 8000 (localhost:8000). By installing this software, you acknowledge and permit the Software to utilize this port.
+
+3. PRIVACY AND DATA
+The Software operates locally on your machine. All project memory and notes are stored locally in standard SQLite databases. The Software does not transmit your private source code or memory to any remote servers, except when interfacing directly with LLMs as explicitly permitted or configured by your agent environment.
+
+4. NO WARRANTY
+We provide no warranties, express or implied, regarding the accuracy, completeness, or reliability of the Software.
+
+Please use carefully and always maintain backups of your important data and project files.

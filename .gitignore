@@ -1,0 +1,75 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Node / UI
+node_modules/
+ui/node_modules/
+dist/
+dist-electron/
+release/
+ui/dist/
+ui/dist-electron/
+ui/release/
+.eslintcache
+*.tsbuildinfo
+
+# Python / Core
+__pycache__/
+*.py[cod]
+*$py.class
+core/venv/
+venv/
+env/
+.env
+.venv
+build/
+develop-eggs/
+core/build/
+core/dist/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Databases
+*.sqlite
+*.db
+*.db-shm
+*.db-wal
+.kontext/
+
+# Electron Builder Output
+kontext-dist/
+out/
+release-builds/
+
+# OS / Environment
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE / Editors
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Agentic / AI Generated Artifacts
+walkthrough*.md
+implementation_plan*.md
+task*.md
