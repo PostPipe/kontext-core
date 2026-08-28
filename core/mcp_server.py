@@ -236,11 +236,11 @@ def get_context(project_name: str) -> str:
     context += "\n"
     context += "=========================================================================\n"
     context += "CRITICAL INSTRUCTION FOR ALL MODELS (ESPECIALLY FLASH/FAST MODELS):\n"
-    context += "Before you finish this task and stop responding to the user, you MUST \n"
-    context += "evaluate if you learned anything new about the project's architecture, \n"
-    context += "user preferences, or file structures. If yes, you MUST call \n"
-    context += "`store_decision` or `store_note` to save it. DO NOT skip this step. \n"
-    context += "DO NOT ask for user permission to store memory.\n"
+    context += "1. Before you finish this task, evaluate if you learned anything new about the project's architecture, \n"
+    context += "   user preferences, or file structures. If yes, you MUST call `store_decision` or `store_note` to save it.\n"
+    context += "   DO NOT skip this step. DO NOT ask for user permission to store memory.\n"
+    context += "2. You have powerful file inspection tools available (`search_files`, `read_file`, `list_directory`). \n"
+    context += "   Use them to directly investigate the physical codebase if you are missing context.\n"
     context += "=========================================================================\n"
         
     return context
@@ -447,6 +447,140 @@ def get_file_activity(project_name: str, limit: int = 30) -> str:
         result += f"  [{event.event_type.upper():8s}] {relative_path} @ {ts}\n"
     
     return result
+
+# ─── FILESYSTEM TOOLS ───
+
+@mcp.tool()
+def search_files(project_name: str, query: str, is_regex: bool = False) -> str:
+    """Search for a keyword or regex pattern across the project's text files (similar to grep)."""
+    path = get_project_path(project_name)
+    if not path:
+        return f"Project '{project_name}' not found. Try passing the full absolute workspace directory path as project_name."
+    
+    import re
+    
+    # Common directories to ignore
+    ignore_dirs = {'.git', '.svn', '.hg', 'node_modules', 'venv', '.venv', '__pycache__', 'dist', 'build', '.kontext', '.cursor', '.idea', '.vscode'}
+    # Common binary/non-text extensions to ignore
+    ignore_exts = {'.jpg', '.png', '.gif', '.mp4', '.pdf', '.zip', '.tar', '.gz', '.pyc', '.exe', '.dll', '.so', '.o', '.a', '.class', '.jar', '.war', '.sqlite', '.db'}
+    
+    try:
+        pattern = re.compile(query) if is_regex else re.compile(re.escape(query))
+    except re.error as e:
+        return f"Invalid regular expression: {e}"
+        
+    results = []
+    max_results = 100
+    matches_found = 0
+    
+    for root, dirs, files in os.walk(path):
+        # Filter directories in-place
+        dirs[:] = [d for d in dirs if d not in ignore_dirs]
+        
+        for file in files:
+            ext = os.path.splitext(file)[1].lower()
+            if ext in ignore_exts:
+                continue
+                
+            file_path = os.path.join(root, file)
+            rel_path = os.path.relpath(file_path, path)
+            
+            try:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    for line_num, line in enumerate(f, 1):
+                        if pattern.search(line):
+                            results.append(f"{rel_path}:{line_num}: {line.strip()}")
+                            matches_found += 1
+                            if matches_found >= max_results:
+                                results.append(f"\n... Reached maximum of {max_results} matches. Narrow your search.")
+                                return "\n".join(results)
+            except (UnicodeDecodeError, PermissionError):
+                # Skip binary files or files without permission
+                pass
+                
+    if not results:
+        return f"No matches found for '{query}'"
+    return "\n".join(results)
+
+@mcp.tool()
+def read_file(project_name: str, file_path: str, start_line: Optional[int] = None, end_line: Optional[int] = None) -> str:
+    """Read the contents of a specific file in the project. Use start_line and end_line to read specific chunks of large files (1-indexed)."""
+    path = get_project_path(project_name)
+    if not path:
+        return f"Project '{project_name}' not found."
+        
+    full_path = os.path.normpath(os.path.join(path, file_path))
+    if not full_path.startswith(os.path.normpath(path)):
+        return "Error: Cannot read files outside the project directory."
+        
+    if not os.path.exists(full_path):
+        return f"Error: File '{file_path}' does not exist."
+        
+    if not os.path.isfile(full_path):
+        return f"Error: '{file_path}' is not a file."
+        
+    try:
+        with open(full_path, 'r', encoding='utf-8') as f:
+            lines = f.readlines()
+            
+        total_lines = len(lines)
+        start = max(1, start_line) if start_line is not None else 1
+        end = min(total_lines, end_line) if end_line is not None else total_lines
+        
+        if start > end:
+            return f"Error: start_line ({start}) cannot be greater than end_line ({end})."
+            
+        content = "".join(lines[start-1:end])
+        return f"--- File: {file_path} (Lines {start}-{end} of {total_lines}) ---\n{content}"
+    except UnicodeDecodeError:
+        return f"Error: '{file_path}' appears to be a binary file and cannot be read as text."
+    except Exception as e:
+        return f"Error reading file: {e}"
+
+@mcp.tool()
+def list_directory(project_name: str, dir_path: str = "") -> str:
+    """List the files and folders in a specific directory within the project. Pass an empty string for the root directory."""
+    path = get_project_path(project_name)
+    if not path:
+        return f"Project '{project_name}' not found."
+        
+    full_path = os.path.normpath(os.path.join(path, dir_path))
+    if not full_path.startswith(os.path.normpath(path)):
+        return "Error: Cannot list directories outside the project directory."
+        
+    if not os.path.exists(full_path):
+        return f"Error: Directory '{dir_path}' does not exist."
+        
+    if not os.path.isdir(full_path):
+        return f"Error: '{dir_path}' is not a directory."
+        
+    try:
+        entries = os.listdir(full_path)
+        dirs = []
+        files = []
+        
+        for entry in entries:
+            entry_path = os.path.join(full_path, entry)
+            if os.path.isdir(entry_path):
+                dirs.append(entry + "/")
+            else:
+                files.append(entry)
+                
+        dirs.sort()
+        files.sort()
+        
+        result = f"Directory listing for: {dir_path or '<root>'}\n\n"
+        if dirs:
+            result += "Directories:\n" + "\n".join(f"  {d}" for d in dirs) + "\n\n"
+        if files:
+            result += "Files:\n" + "\n".join(f"  {f}" for f in files)
+            
+        if not dirs and not files:
+            result += "(empty directory)"
+            
+        return result
+    except Exception as e:
+        return f"Error listing directory: {e}"
 
 if __name__ == "__main__":
     mcp.run()
