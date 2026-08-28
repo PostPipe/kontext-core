@@ -21,6 +21,7 @@ interface Props {
 type Tab = 'decisions' | 'notes' | 'activity';
 
 function timeAgo(dateStr: string) {
+  if (!dateStr) return 'unknown';
   const date = new Date(dateStr.endsWith('Z') ? dateStr : dateStr + 'Z');
   const diff = (Date.now() - date.getTime()) / 1000;
   if (diff < 60) return 'just now';
@@ -54,10 +55,12 @@ function eventTypeBadge(type: string) {
 }
 
 function getFileName(path: string) {
+  if (!path) return '';
   return path.split('/').pop() || path;
 }
 
 function getFileDir(path: string) {
+  if (!path) return '';
   const parts = path.split('/');
   parts.pop();
   return parts.length > 0 ? parts.join('/') + '/' : '';
@@ -213,11 +216,18 @@ function FileEventCard({ event }: { event: FileEvent }) {
 
 // ─── Main Panel ───
 
+function formatNumber(num: number) {
+  if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'm';
+  if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+  return num.toString();
+}
+
 export default function ProjectDetailPanel({ project, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('decisions');
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [fileEvents, setFileEvents] = useState<FileEvent[]>([]);
+  const [totalActivity, setTotalActivity] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -225,10 +235,10 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
     return (
-      d.title.toLowerCase().includes(q) ||
-      d.decision.toLowerCase().includes(q) ||
-      d.reason.toLowerCase().includes(q) ||
-      d.status.toLowerCase().includes(q)
+      (d.title || '').toLowerCase().includes(q) ||
+      (d.decision || '').toLowerCase().includes(q) ||
+      (d.reason || '').toLowerCase().includes(q) ||
+      (d.status || '').toLowerCase().includes(q)
     );
   });
 
@@ -236,8 +246,8 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
     return (
-      n.title.toLowerCase().includes(q) ||
-      n.content.toLowerCase().includes(q)
+      (n.title || '').toLowerCase().includes(q) ||
+      (n.content || '').toLowerCase().includes(q)
     );
   });
 
@@ -245,8 +255,8 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
     return (
-      e.path.toLowerCase().includes(q) ||
-      e.event_type.toLowerCase().includes(q)
+      (e.path || '').toLowerCase().includes(q) ||
+      (e.event_type || '').toLowerCase().includes(q)
     );
   });
   const [showAddDecision, setShowAddDecision] = useState(false);
@@ -263,9 +273,10 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
         fetchNotes(project.id),
         fetchFileActivity(project.id),
       ]);
-      setDecisions([...d].sort((a, b) => b.id - a.id));
-      setNotes([...n].sort((a, b) => b.id - a.id));
-      setFileEvents(f);
+      setDecisions(Array.isArray(d) ? [...d].sort((a, b) => b.id - a.id) : []);
+      setNotes(Array.isArray(n) ? [...n].sort((a, b) => b.id - a.id) : []);
+      setFileEvents(f?.events || []);
+      setTotalActivity(f?.total || 0);
     } catch { /* ignore */ }
     finally { setLoading(false); }
   };
@@ -278,9 +289,10 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
         fetchNotes(project.id),
         fetchFileActivity(project.id),
       ]);
-      setDecisions([...d].sort((a, b) => b.id - a.id));
-      setNotes([...n].sort((a, b) => b.id - a.id));
-      setFileEvents(f);
+      setDecisions(Array.isArray(d) ? [...d].sort((a, b) => b.id - a.id) : []);
+      setNotes(Array.isArray(n) ? [...n].sort((a, b) => b.id - a.id) : []);
+      setFileEvents(f?.events || []);
+      setTotalActivity(f?.total || 0);
     } catch { /* ignore */ }
   };
 
@@ -356,7 +368,7 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
           >
             <Activity size={14} />
             Activity
-            <span className="tab-count">{searchQuery ? filteredFileEvents.length : fileEvents.length}</span>
+            <span className="tab-count">{searchQuery ? formatNumber(filteredFileEvents.length) : formatNumber(totalActivity)}</span>
           </button>
 
           <div className="tab-spacer" />
@@ -477,7 +489,7 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
               <div className="activity-feed">
                 <div className="activity-header">
                   <span className="activity-count">
-                    {searchQuery ? `${filteredFileEvents.length} of ${fileEvents.length}` : fileEvents.length} recent events
+                    {searchQuery ? `${formatNumber(filteredFileEvents.length)} of ${formatNumber(totalActivity)}` : `${formatNumber(totalActivity)}`} total events
                   </span>
                   <div className="activity-legend">
                     <span className="legend-item legend-created"><span className="legend-dot" /> Created</span>

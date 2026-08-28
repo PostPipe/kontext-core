@@ -1,9 +1,10 @@
 {
-  "name": "ui",
+  "name": "kontext",
   "private": true,
   "version": "1.0.0",
   "description": "Kontext Memory Engine",
   "author": "postpipe",
+  "homepage": "https://github.com/postpipe/kontext",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -13,13 +14,14 @@
     "preview": "vite preview",
     "electron:dev": "cross-env NODE_ENV=development concurrently -k \"npm run dev\" \"wait-on http://localhost:5173 && electron .\"",
     "electron:build": "npm run build && electron-builder",
-    "electron:build:mac": "npm run build && electron-builder --mac"
+    "electron:build:mac": "npm run build && electron-builder --mac",
+    "electron:build:linux": "npm run build && electron-builder --linux"
   },
   "build": {
     "appId": "com.kontext.app",
     "productName": "Kontext",
     "directories": {
-      "output": "C:/Users/Souro/kontext-dist"
+      "output": "release"
     },
     "files": [
       "dist/**/*",
@@ -38,6 +40,16 @@
         ]
       }
     ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
+      "maintainer": "postpipe <postpipe@example.com>",
+      "category": "Development",
+      "icon": "public/Kontext.png"
+    },
     "mac": {
       "target": "dmg",
       "icon": "public/Kontext.png"

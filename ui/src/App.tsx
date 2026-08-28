@@ -2,11 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   FolderOpen, Settings,
   Plus, Search, Trash2, ChevronRight, Loader2, RefreshCw,
-  Server, Zap, AlertCircle, Clock, BrainCircuit
+  Server, Zap, AlertCircle, Clock, BrainCircuit, Plug, CheckCircle
 } from 'lucide-react';
 import { Logo } from './components/Logo';
 import {
-  fetchProjects, deleteProject, fetchMcpConfig, type Project, type McpConfig
+  fetchProjects, deleteProject, fetchMcpConfig, type Project, type McpConfig,
+  checkIntegrations, installIntegration, type IntegrationStatus
 } from './api';
 import ProjectWizardModal from './components/ProjectWizardModal';
 import FirstRunWizard from './components/FirstRunWizard';
@@ -54,10 +55,22 @@ export default function App() {
     setLoading(true);
     try {
       const data = await fetchProjects();
-      setProjects(data);
+      setProjects(Array.isArray(data) ? data : []);
     } catch {
       setProjects([]);
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefreshAll = async () => {
+    setLoading(true);
+    try {
+      await fetch('http://127.0.0.1:8000/');
+      setBackendOnline(true);
+      await Promise.all([loadProjects(), loadMcpConfig()]);
+    } catch {
+      setBackendOnline(false);
       setLoading(false);
     }
   };
@@ -222,7 +235,19 @@ export default function App() {
                   ))
                 ) : filteredProjects.length === 0 ? (
                   <div className="empty-projects fade-in">
-                    {search ? (
+                    {backendOnline === false ? (
+                      <>
+                        <Server size={40} style={{ color: 'var(--accent-red)' }} />
+                        <h2>Core Engine is Offline</h2>
+                        <p>We couldn't connect to the backend server. Please make sure it's running.</p>
+                        <button className="btn btn-primary" onClick={handleRefreshAll}>
+                          <RefreshCw size={15} /> Refresh Connection
+                        </button>
+                        <p style={{ fontSize: '12px', marginTop: '8px', opacity: 0.7 }}>
+                          If refreshing doesn't fix it, try restarting the app or your PC.
+                        </p>
+                      </>
+                    ) : search ? (
                       <>
                         <Search size={40} />
                         <h2>No results for "{search}"</h2>
@@ -252,26 +277,26 @@ export default function App() {
                       }}
                       onKeyDown={e => e.key === 'Enter' && setSelectedProject(prev => prev?.id === p.id ? null : p)}
                     >
-                      {/* Card header */}
-                      <div className="card-header-row">
-                        <div className="card-icon">
-                          <FolderOpen size={16} />
+                      {/* Card main content */}
+                      <div className="card-top-area">
+                        <div className="card-header-row">
+                          <div className="card-icon">
+                            <FolderOpen size={16} />
+                          </div>
+                          <div className="card-badge-row">
+                            <span className="badge badge-green">
+                              <span className="dot-pulse" /> Active
+                            </span>
+                          </div>
                         </div>
-                        <div className="card-badge-row">
-                          <span className="badge badge-green">
-                            <span className="dot-pulse" /> Active
-                          </span>
+
+                        <h3 className="card-name">{p.name}</h3>
+                        <p className="card-path font-mono">{p.path}</p>
+
+                        <div className="card-meta">
+                          <Clock size={11} />
+                          <span>Registered {formatDate(p.created_at)}</span>
                         </div>
-                      </div>
-
-                      {/* Card name */}
-                      <h3 className="card-name">{p.name}</h3>
-                      <p className="card-path font-mono">{p.path}</p>
-
-                      {/* Registered at */}
-                      <div className="card-meta">
-                        <Clock size={11} />
-                        <span>Registered {formatDate(p.created_at)}</span>
                       </div>
 
                       {/* Actions */}
@@ -285,7 +310,7 @@ export default function App() {
                           disabled={deletingId === p.id}
                         >
                           {deletingId === p.id ? <Loader2 size={12} className="spinner" /> : <Trash2 size={12} />}
-                          {confirmId === p.id ? 'Click to Confirm' : 'Remove'}
+                          <span className="btn-text">{confirmId === p.id ? 'Click to Confirm' : 'Remove'}</span>
                         </button>
                       </div>
                     </div>
@@ -318,6 +343,47 @@ export default function App() {
 }
 
 function SettingsPage({ onBackendCheck, mcpConfig }: { onBackendCheck: () => void; mcpConfig: McpConfig | null }) {
+  const [integrationStatus, setIntegrationStatus] = useState<IntegrationStatus | null>(null);
+  const [installing, setInstalling] = useState<'gemini' | 'claude' | null>(null);
+  const [installedSuccess, setInstalledSuccess] = useState<'gemini' | 'claude' | null>(null);
+
+  const loadIntegrations = async () => {
+    try {
+      const status = await checkIntegrations();
+      setIntegrationStatus(status);
+    } catch (e) {
+      console.error('Failed to load integrations', e);
+    }
+  };
+
+  useEffect(() => {
+    loadIntegrations();
+  }, []);
+
+  const handleInstallIntegration = async (target: 'gemini' | 'claude', path: string) => {
+    if (!mcpConfig) return;
+    setInstalling(target);
+    try {
+      let finalCommand = mcpConfig.command;
+      const isWindows = navigator.userAgent.includes('Win');
+      
+      if (isWindows && finalCommand.endsWith('kontext-mcp')) {
+        finalCommand += '.exe';
+      } else if (!isWindows && finalCommand.endsWith('kontext-mcp.exe')) {
+        finalCommand = finalCommand.slice(0, -4);
+      }
+
+      await installIntegration(path, finalCommand, mcpConfig.args);
+      await loadIntegrations();
+      setInstalledSuccess(target);
+      setTimeout(() => setInstalledSuccess(null), 2000);
+    } catch (e) {
+      console.error(`Failed to install ${target} integration`, e);
+    } finally {
+      setInstalling(null);
+    }
+  };
+
   return (
     <div className="settings-page fade-in">
       <div className="topbar">
@@ -353,17 +419,25 @@ function SettingsPage({ onBackendCheck, mcpConfig }: { onBackendCheck: () => voi
             The MCP server exposes Kontext tools (<code>get_context</code>, <code>store_decision</code>, <code>store_note</code>) to AI agents via stdio.
           </p>
           <div className="settings-code-block" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <span className="code-comment"># Command</span>
-            <span className="font-mono" style={{ wordBreak: 'break-all', userSelect: 'all' }}>
-              {mcpConfig ? mcpConfig.command : 'd:\\Codes\\kontext\\core\\venv\\Scripts\\python.exe'}
-            </span>
-            {(!mcpConfig || (mcpConfig && mcpConfig.args.length > 0)) && (
+            {mcpConfig ? (
               <>
-                <span className="code-comment" style={{ marginTop: '6px' }}># Arguments</span>
+                <span className="code-comment"># Command</span>
                 <span className="font-mono" style={{ wordBreak: 'break-all', userSelect: 'all' }}>
-                  {mcpConfig ? mcpConfig.args.join(' ') : 'd:\\Codes\\kontext\\core\\mcp_server.py'}
+                  {mcpConfig.command}
                 </span>
+                {mcpConfig.args && mcpConfig.args.length > 0 && (
+                  <>
+                    <span className="code-comment" style={{ marginTop: '6px' }}># Arguments</span>
+                    <span className="font-mono" style={{ wordBreak: 'break-all', userSelect: 'all' }}>
+                      {mcpConfig.args.join(' ')}
+                    </span>
+                  </>
+                )}
               </>
+            ) : (
+              <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
+                Configuration unavailable (Backend is offline)
+              </span>
             )}
           </div>
         </div>
@@ -384,6 +458,57 @@ function SettingsPage({ onBackendCheck, mcpConfig }: { onBackendCheck: () => voi
             <div className="kv-row">
               <span className="kv-key">Project Memory</span>
               <span className="kv-val font-mono">{'<project>/.kontext/memory.db'}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Global Integrations */}
+        <div className="settings-card glass" style={{ gridColumn: '1 / -1' }}>
+          <div className="settings-card-header">
+            <Plug size={18} />
+            <h3>AI Integrations</h3>
+          </div>
+          <p className="settings-desc">
+            Automatically inject the Kontext MCP server into your global AI clients.
+          </p>
+          
+          <div className="integrations-list">
+            {/* Gemini */}
+            <div className="integration-item">
+              <div className="integration-info">
+                <span className="integration-name">Gemini (Antigravity)</span>
+                <span className="integration-status">
+                  {integrationStatus?.gemini.exists ? 'Config found' : 'No config detected'}
+                </span>
+              </div>
+              <button 
+                className={`btn btn-sm ${installedSuccess === 'gemini' ? 'btn-success' : 'btn-ghost'}`}
+                disabled={!mcpConfig || installing === 'gemini' || installedSuccess === 'gemini'}
+                onClick={() => handleInstallIntegration('gemini', integrationStatus?.gemini.path || '')}
+              >
+                {installing === 'gemini' ? <Loader2 size={13} className="spinner" /> : 
+                 installedSuccess === 'gemini' ? <CheckCircle size={13} /> : <Plus size={13} />}
+                {installedSuccess === 'gemini' ? 'Connected!' : 'Connect'}
+              </button>
+            </div>
+            
+            {/* Claude Desktop */}
+            <div className="integration-item">
+              <div className="integration-info">
+                <span className="integration-name">Claude Desktop</span>
+                <span className="integration-status">
+                  {integrationStatus?.claude.exists ? 'Config found' : 'No config detected'}
+                </span>
+              </div>
+              <button 
+                className={`btn btn-sm ${installedSuccess === 'claude' ? 'btn-success' : 'btn-ghost'}`}
+                disabled={!mcpConfig || installing === 'claude' || installedSuccess === 'claude'}
+                onClick={() => handleInstallIntegration('claude', integrationStatus?.claude.path || '')}
+              >
+                {installing === 'claude' ? <Loader2 size={13} className="spinner" /> : 
+                 installedSuccess === 'claude' ? <CheckCircle size={13} /> : <Plus size={13} />}
+                {installedSuccess === 'claude' ? 'Connected!' : 'Connect'}
+              </button>
             </div>
           </div>
         </div>

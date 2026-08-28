@@ -1,6 +1,12 @@
 // Central API client for all Kontext backend calls
 const BASE_URL = 'http://127.0.0.1:8000';
 
+declare global {
+  interface Window {
+    require?: (module: string) => any;
+  }
+}
+
 export interface Project {
   id: number;
   name: string;
@@ -140,9 +146,14 @@ export const updateNote = (projectId: number, noteId: number, payload: UpdateNot
 export const deleteNoteById = (projectId: number, noteId: number) =>
   apiFetch<void>(`/projects/${projectId}/notes/${noteId}`, { method: 'DELETE' });
 
+export interface FileActivityResponse {
+  total: number;
+  events: FileEvent[];
+}
+
 // --- File Activity ---
 export const fetchFileActivity = (projectId: number, limit: number = 50) =>
-  apiFetch<FileEvent[]>(`/projects/${projectId}/file-activity/?limit=${limit}`);
+  apiFetch<FileActivityResponse>(`/projects/${projectId}/file-activity/?limit=${limit}`);
 
 // --- MCP Config ---
 export interface McpConfig {
@@ -152,3 +163,33 @@ export interface McpConfig {
 
 export const fetchMcpConfig = () =>
   apiFetch<McpConfig>('/mcp-config');
+
+// --- IPC Integration Wrappers ---
+export interface IntegrationStatus {
+  gemini: { exists: boolean; path: string };
+  claude: { exists: boolean; path: string };
+}
+
+export const checkIntegrations = async (): Promise<IntegrationStatus> => {
+  if (window.require) {
+    const { ipcRenderer } = window.require('electron');
+    return await ipcRenderer.invoke('check-integrations');
+  }
+  return { gemini: { exists: false, path: '' }, claude: { exists: false, path: '' } };
+};
+
+export const installIntegration = async (configPath: string, command: string, args: string[]): Promise<{ success: boolean; error?: string }> => {
+  if (window.require) {
+    const { ipcRenderer } = window.require('electron');
+    return await ipcRenderer.invoke('install-integration', configPath, command, args);
+  }
+  return { success: false, error: 'Electron not available' };
+};
+
+export const writeLocalMcp = async (projectPath: string, command: string, args: string[]): Promise<{ success: boolean; error?: string }> => {
+  if (window.require) {
+    const { ipcRenderer } = window.require('electron');
+    return await ipcRenderer.invoke('write-local-mcp', projectPath, command, args);
+  }
+  return { success: false, error: 'Electron not available' };
+};

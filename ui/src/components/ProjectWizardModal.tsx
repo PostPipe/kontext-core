@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { X, FolderOpen, Tag, Info, ChevronRight, ChevronLeft, CheckCircle } from 'lucide-react';
-import { createProject } from '../api';
+import { createProject, writeLocalMcp, fetchMcpConfig } from '../api';
+
+let ipcRenderer: any = null;
+if (typeof window !== 'undefined' && (window as any).require) {
+  try {
+    const electron = (window as any).require('electron');
+    ipcRenderer = electron.ipcRenderer;
+  } catch (e) {
+    // ignore
+  }
+}
 
 interface Props {
   onClose: () => void;
@@ -12,6 +22,7 @@ export default function ProjectWizardModal({ onClose, onCreated }: Props) {
   const [name, setName] = useState('');
   const [path, setPath] = useState('');
   const [description, setDescription] = useState('');
+  const [enableLocalMcp, setEnableLocalMcp] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -56,6 +67,27 @@ export default function ProjectWizardModal({ onClose, onCreated }: Props) {
         path: path.trim(),
         description: description.trim() || undefined
       });
+      
+      if (enableLocalMcp) {
+        try {
+          const mcpConfig = await fetchMcpConfig();
+          if (mcpConfig) {
+            let finalCommand = mcpConfig.command;
+            const isWindows = typeof navigator !== 'undefined' && navigator.userAgent.includes('Win');
+            
+            if (isWindows && finalCommand.endsWith('kontext-mcp')) {
+              finalCommand += '.exe';
+            } else if (!isWindows && finalCommand.endsWith('kontext-mcp.exe')) {
+              finalCommand = finalCommand.slice(0, -4);
+            }
+
+            await writeLocalMcp(path.trim(), finalCommand, mcpConfig.args);
+          }
+        } catch (e) {
+          console.error('Failed to configure local MCP:', e);
+        }
+      }
+
       setSuccess(true);
       onCreated();
       setTimeout(() => {
@@ -99,14 +131,36 @@ export default function ProjectWizardModal({ onClose, onCreated }: Props) {
                     <label className="form-label">
                       <FolderOpen size={13} /> Absolute Directory Path
                     </label>
-                    <input
-                      className="input font-mono"
-                      type="text"
-                      placeholder="e.g. d:/Codes/my-awesome-app"
-                      value={path}
-                      onChange={e => handlePathChange(e.target.value)}
-                      autoFocus
-                    />
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <input
+                        className="input font-mono"
+                        type="text"
+                        placeholder="e.g. d:/Codes/my-awesome-app"
+                        value={path}
+                        onChange={e => handlePathChange(e.target.value)}
+                        style={{ flex: 1 }}
+                        autoFocus
+                      />
+                      {ipcRenderer && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          onClick={async () => {
+                            try {
+                              const resPath = await ipcRenderer.invoke('select-directory');
+                              if (resPath) {
+                                handlePathChange(resPath);
+                              }
+                            } catch (e) {
+                              console.error('Failed to open directory dialog', e);
+                            }
+                          }}
+                          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                        >
+                          <FolderOpen size={14} /> Browse
+                        </button>
+                      )}
+                    </div>
                     <p className="form-hint">Paste the full path to your existing workspace folder.</p>
                   </div>
                 </div>
@@ -155,6 +209,23 @@ export default function ProjectWizardModal({ onClose, onCreated }: Props) {
                     <p style={{ marginTop: '8px' }}>
                       When your AI agent starts in this workspace, select <strong>"Always Allow"</strong> on the IDE permission prompt to let the agent work autonomously.
                     </p>
+                  </div>
+                  
+                  <div style={{ marginTop: '16px' }} className="form-group">
+                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+                      <input 
+                        type="checkbox" 
+                        checked={enableLocalMcp}
+                        onChange={e => setEnableLocalMcp(e.target.checked)}
+                        style={{ marginTop: '3px' }}
+                      />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 500, fontSize: '13px' }}>Auto-configure local MCP for Cursor IDE</div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          Adds a <code>.cursor/mcp.json</code> file to automatically register Kontext tools when you open this project.
+                        </div>
+                      </div>
+                    </label>
                   </div>
                 </div>
               )}

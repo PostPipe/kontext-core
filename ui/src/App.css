@@ -6,6 +6,8 @@
   height: 100vh;
   width: 100vw;
   overflow: hidden;
+  background-color: var(--bg-primary); /* Handle background here now */
+  border-radius: 12px; /* Smooth rounded corners for the app window */
 }
 
 /* ──────────────────────────────────────────────
@@ -292,6 +294,118 @@
   overflow-y: auto;
 }
 
+/* When detail panel is open, transform grid into a sleek sidebar list */
+.projects-area.with-panel .projects-grid {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 4px;
+  width: 260px; /* Give it a fixed compact width */
+  flex-shrink: 0;
+}
+
+.projects-area.with-panel .project-card {
+  padding: 8px 12px;
+  min-height: auto;
+  border: none;
+  background: transparent;
+  box-shadow: none !important;
+  border-radius: var(--radius-sm);
+  transform: none !important;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.projects-area.with-panel .project-card:hover {
+  background: var(--bg-action-hover);
+}
+
+.projects-area.with-panel .project-card.selected {
+  background: rgba(255, 255, 255, 0.08); /* Highlight for selected */
+}
+
+.projects-area.with-panel .card-top-area {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  overflow: hidden; /* Ensure name truncates properly */
+}
+
+.projects-area.with-panel .card-header-row {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.projects-area.with-panel .card-icon {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: none;
+}
+
+.projects-area.with-panel .card-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.projects-area.with-panel .card-name {
+  font-size: 13.5px;
+  margin-bottom: 0;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.projects-area.with-panel .card-badge-row,
+.projects-area.with-panel .card-path,
+.projects-area.with-panel .card-meta {
+  display: none;
+}
+
+/* Compact Sidebar Action Button (Trash only) */
+.projects-area.with-panel .card-actions {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  border: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  flex-shrink: 0;
+}
+
+.projects-area.with-panel .project-card:hover .card-actions,
+.projects-area.with-panel .project-card:focus-within .card-actions,
+.projects-area.with-panel .project-card.selected .card-actions {
+  opacity: 1;
+}
+
+.projects-area.with-panel .card-view-hint {
+  display: none;
+}
+
+.projects-area.with-panel .card-actions button {
+  padding: 4px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+}
+
+.projects-area.with-panel .card-actions button:hover {
+  color: var(--accent-red);
+  background: rgba(239, 68, 68, 0.1); /* light red hover */
+}
+
+.projects-area.with-panel .card-actions button .btn-text {
+  display: none;
+}
+
 /* Skeleton card */
 .project-card-skeleton {
   border-radius: var(--radius-md);
@@ -302,18 +416,27 @@
 /* Project card */
 .project-card {
   border-radius: var(--radius-md);
-  padding: 20px;
+  padding: 18px 20px 16px 20px;
+  min-height: 195px;
   cursor: pointer;
   text-align: left;
   border: 1px solid var(--border-card);
   transition: background var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base);
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 0;
   background: var(--glass-bg);
   backdrop-filter: blur(16px);
   position: relative;
   overflow: hidden;
+  box-sizing: border-box;
+}
+
+.card-top-area {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .project-card::before {
@@ -345,7 +468,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .card-icon {
@@ -358,6 +481,7 @@
   align-items: center;
   justify-content: center;
   color: var(--text-primary);
+  flex-shrink: 0;
 }
 
 .card-badge-row {
@@ -369,7 +493,7 @@
   font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   letter-spacing: -0.2px;
 }
 
@@ -380,7 +504,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .card-meta {
@@ -389,15 +513,16 @@
   gap: 5px;
   font-size: 11px;
   color: var(--text-muted);
-  margin-bottom: 16px;
   margin-top: auto;
+  margin-bottom: 12px;
 }
 
 .card-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 14px;
+  padding-top: 12px;
+  margin-top: 4px;
   border-top: 1px solid var(--border-subtle);
   position: relative;
   z-index: 2;
@@ -479,7 +604,11 @@
 .detail-panel {
   width: 500px;
   flex-shrink: 0;
-  border-left: 1px solid var(--border-card);
+  margin: 16px 20px 16px 8px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
   display: flex;
   flex-direction: column;
   overflow: hidden;

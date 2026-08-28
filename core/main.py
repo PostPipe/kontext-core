@@ -68,7 +68,8 @@ def register_project(project: models.ProjectRegistry, session: Session = Depends
         if getattr(sys, 'frozen', False):
             # Running as compiled binary
             core_dir = os.path.dirname(sys.executable)
-            mcp_command = os.path.abspath(os.path.join(core_dir, "kontext-mcp.exe")).replace("\\", "/")
+            exe_name = "kontext-mcp.exe" if os.name == "nt" else "kontext-mcp"
+            mcp_command = os.path.abspath(os.path.join(core_dir, exe_name)).replace("\\", "/")
             mcp_args = []
         else:
             # Running as source code / dev mode
@@ -301,6 +302,8 @@ def get_file_activity(
 ):
     path = get_project_path(project_id, central_session)
     with get_project_session(path) as local_session:
+        from sqlmodel import func
+        total_count = local_session.exec(select(func.count(models.FileEvent.id))).one()
         events = local_session.exec(
             select(models.FileEvent)
             .order_by(models.FileEvent.timestamp.desc())
@@ -316,14 +319,15 @@ def get_file_activity(
                 "event_type": event.event_type,
                 "timestamp": event.timestamp.isoformat() if event.timestamp else None
             })
-        return result
+        return {"total": total_count, "events": result}
 
 @app.get("/mcp-config")
 def get_mcp_config():
     import sys
     if getattr(sys, 'frozen', False):
         core_dir = os.path.dirname(sys.executable)
-        mcp_command = os.path.abspath(os.path.join(core_dir, "kontext-mcp.exe")).replace("\\", "/")
+        exe_name = "kontext-mcp.exe" if os.name == "nt" else "kontext-mcp"
+        mcp_command = os.path.abspath(os.path.join(core_dir, exe_name)).replace("\\", "/")
         mcp_args = []
     else:
         core_dir = os.path.dirname(os.path.abspath(__file__))

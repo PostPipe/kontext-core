@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>promptwars-testing</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        #pp-form-promptwars-testing {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .field-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 14px;
+            color: #374151;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="number"],
+        input[type="datetime-local"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px #6366f1;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        button[type="submit"] {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        button[type="submit"]:hover {
+            background: #4338ca;
+        }
+
+        button[type="submit"]:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <form id="pp-form-promptwars-testing" action="https://www.postpipe.in/api/public/submit/promptwars-testing"
+        method="POST">
+        <h2 style="margin-top:0;margin-bottom:20px;font-size:18px;color:#111827;">promptwars-testing</h2>
+        <div class="field-group">
+            <label>Full Name *</label>
+            <input type="text" name="Full Name" required></input>
+        </div>
+        <div class="field-group">
+            <label>Email Address</label>
+            <input type="email" name="Email Address"></input>
+        </div>
+        <div class="field-group">
+            <label>imafge plz</label>
+            <input type="file" name="imafge plz" accept="image/*" />
+            <img id="preview-imafge plz" style="display:none;max-width:200px;margin-top:8px;border-radius:6px;"
+                alt="preview"></img>
+        </div>
+        <button type="submit">Submit Form</button>
+    </form>
+
+
+    <script>
+        document.getElementById('pp-form-promptwars-testing').addEventListener('submit', async function (e) {
+            if (this.getAttribute('method') === 'POST' && !this.id) return; // skip if simple POST
+            e.preventDefault();
+            var btn = this.querySelector('button[type="submit"]');
+            var originalBtnText = btn.textContent;
+            btn.disabled = true; btn.textContent = 'Processing...';
+            var data = {}; var errors = [];
+            var uploads = Array.from(this.querySelectorAll('input,textarea,select')).map(async function (input) {
+                if (!input.name) return;
+                if (input.type === 'file' && input.files && input.files.length > 0) {
+                    try {
+                        var uploadedUrls = [];
+                        for (var i = 0; i < input.files.length; i++) {
+                            var fileInfo = input.files[i];
+                            var compressed = fileInfo;
+                            if (fileInfo.type.startsWith('image/')) {
+                                compressed = await new Promise(function (resolve) {
+                                    var reader = new FileReader();
+                                    reader.onload = function (e) {
+                                        var img = new Image();
+                                        img.onload = function () {
+                                            var canvas = document.createElement('canvas');
+                                            var w = img.width, h = img.height, max = 1000;
+                                            if (w > max) { h = Math.round((h * max) / w); w = max; }
+                                            canvas.width = w; canvas.height = h;
+                                            var ctx = canvas.getContext('2d');
+                                            if (!ctx) return resolve(fileInfo);
+                                            ctx.drawImage(img, 0, 0, w, h);
+                                            canvas.toBlob(function (b) {
+                                                if (b) resolve(new File([b], fileInfo.name, { type: 'image/jpeg' }));
+                                                else resolve(fileInfo);
+                                            }, 'image/jpeg', 0.8);
+                                        };
+                                        img.onerror = function () { resolve(fileInfo); };
+                                        img.src = e.target.result;
+                                    };
+                                    reader.onerror = function () { resolve(fileInfo); };
+                                    reader.readAsDataURL(fileInfo);
+                                });
+                            }
+                            var fd = new FormData(); fd.append('file', compressed);
+                            var r = await fetch('https://postpipe-connector-template.vercel.app/postpipe/upload', { method: 'POST', body: fd });
+                            var d = await r.json();
+                            if (!r.ok || !d.url) throw new Error(d.error || 'Upload failed');
+                            uploadedUrls.push(d.url);
+                        }
+                        if (input.multiple) { data[input.name] = uploadedUrls; } else { data[input.name] = uploadedUrls[0]; }
+                    } catch (e) { errors.push(input.name + ': ' + e.message); }
+                } else if (input.type !== 'submit') {
+                    if (input.type === 'checkbox') data[input.name] = input.checked;
+                    else data[input.name] = input.value;
+                }
+            });
+            await Promise.all(uploads);
+            if (errors.length) { alert('Upload failed:\n' + errors.join('\n')); btn.disabled = false; btn.textContent = originalBtnText; return; }
+            btn.textContent = 'Submitting...';
+            try {
+                var res = await fetch('https://www.postpipe.in/api/public/submit/promptwars-testing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+                if (res.ok) { btn.textContent = '✓ Submitted!'; document.getElementById('pp-form-promptwars-testing').reset(); document.querySelectorAll('[id^="preview-"]').forEach(function (el) { if (el.tagName.toLowerCase() === 'img') { el.src = ''; el.style.display = 'none'; } else { el.innerHTML = ''; } }); setTimeout(function () { btn.textContent = originalBtnText; btn.disabled = false; }, 2000); }
+                else { var err = await res.json(); alert('Submission failed: ' + (err.error || res.statusText)); btn.disabled = false; btn.textContent = originalBtnText; }
+            } catch (err) {
+                alert('Network error'); btn.disabled = false; btn.textContent = originalBtnText;
+            }
+        });
+
+        document.querySelectorAll('input[type="file"]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                var p = document.getElementById('preview-' + input.name);
+                if (p && input.files && input.files.length > 0) {
+                    if (p.tagName.toLowerCase() === 'img') {
+                        p.src = URL.createObjectURL(input.files[0]); p.style.display = 'block';
+                    } else {
+                        p.innerHTML = '';
+                        for (var i = 0; i < input.files.length; i++) {
+                            var img = document.createElement('img');
+                            img.src = URL.createObjectURL(input.files[i]);
+                            img.style.maxWidth = '100px';
+                            img.style.borderRadius = '6px';
+                            p.appendChild(img);
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

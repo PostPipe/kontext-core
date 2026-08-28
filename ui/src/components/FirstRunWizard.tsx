@@ -16,7 +16,14 @@ export default function FirstRunWizard({ onComplete }: Props) {
 
   return (
     <div className="modal-backdrop" style={{ background: 'var(--bg-primary)', zIndex: 100 }}>
-      <div className="modal glass fade-in" style={{ maxWidth: '600px', padding: '0', overflow: 'hidden' }}>
+      <div className="modal glass fade-in" style={{ 
+        maxWidth: '600px', 
+        padding: '0', 
+        overflow: 'hidden', 
+        display: 'flex', 
+        flexDirection: 'column', 
+        maxHeight: '90vh' 
+      }}>
         
         {/* Banner */}
         <div style={{ 
@@ -35,7 +42,7 @@ export default function FirstRunWizard({ onComplete }: Props) {
         </div>
 
         {/* Content */}
-        <div style={{ padding: '32px' }}>
+        <div style={{ padding: '32px', overflowY: 'auto', flex: 1 }}>
           {step === 1 && (
             <div className="slide-in-right">
               <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>

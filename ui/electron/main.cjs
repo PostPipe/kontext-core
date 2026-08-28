@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, shell, nativeTheme } = require('electron');
+const { app, BrowserWindow, Tray, Menu, shell, nativeTheme, ipcMain, dialog } = require('electron');
 const path = require('path');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -60,11 +60,78 @@ function startCoreBackend() {
   }
 }
 
+ipcMain.handle('select-directory', async () => {
+  if (!mainWindow) return null;
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Select Project Directory',
+    properties: ['openDirectory', 'createDirectory']
+  });
+  if (result.canceled) {
+    return null;
+  }
+  return result.filePaths[0];
+});
+
+ipcMain.handle('check-integrations', async () => {
+  const geminiPath = path.join(os.homedir(), '.gemini/antigravity/mcp_config.json');
+  
+  const claudeMacPath = path.join(os.homedir(), 'Library/Application Support/Claude/claude_desktop_config.json');
+  const claudeWinPath = process.env.APPDATA ? path.join(process.env.APPDATA, 'Claude/claude_desktop_config.json') : '';
+  const claudeLinuxPath = path.join(os.homedir(), '.config/Claude/claude_desktop_config.json');
+  const claudePath = process.platform === 'darwin' ? claudeMacPath : (process.platform === 'win32' ? claudeWinPath : claudeLinuxPath);
+
+  return {
+    gemini: { exists: fs.existsSync(geminiPath), path: geminiPath },
+    claude: { exists: claudePath && fs.existsSync(claudePath), path: claudePath }
+  };
+});
+
+ipcMain.handle('install-integration', async (event, configPath, command, args) => {
+  try {
+    if (!fs.existsSync(configPath)) {
+      fs.mkdirSync(path.dirname(configPath), { recursive: true });
+      fs.writeFileSync(configPath, JSON.stringify({ mcpServers: {} }, null, 2));
+    }
+    const data = fs.readFileSync(configPath, 'utf8');
+    let config = JSON.parse(data || '{}');
+    if (!config.mcpServers) config.mcpServers = {};
+    
+    config.mcpServers['kontext'] = { command, args };
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
+    return { success: true };
+  } catch (err) {
+    console.error('Failed to install integration', err);
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.handle('write-local-mcp', async (event, projectPath, command, args) => {
+  try {
+    const cursorDir = path.join(projectPath, '.cursor');
+    if (!fs.existsSync(cursorDir)) fs.mkdirSync(cursorDir, { recursive: true });
+    
+    const mcpPath = path.join(cursorDir, 'mcp.json');
+    let config = { mcpServers: {} };
+    if (fs.existsSync(mcpPath)) {
+      try { config = JSON.parse(fs.readFileSync(mcpPath, 'utf8') || '{}'); } catch (e) {}
+      if (!config.mcpServers) config.mcpServers = {};
+    }
+    
+    config.mcpServers['kontext'] = { command, args };
+    fs.writeFileSync(mcpPath, JSON.stringify(config, null, 2));
+    return { success: true };
+  } catch (err) {
+    console.error('Failed to write local MCP', err);
+    return { success: false, error: err.message };
+  }
+});
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
     show: false, // Don't show until ready or requested
+    backgroundColor: '#1C1C1C', // Match dark mode primary bg
     icon: path.join(__dirname, '../public/Kontext.png'),
     webPreferences: {
       nodeIntegration: true,
@@ -143,11 +210,33 @@ if (!gotTheLock) {
 
   app.whenReady().then(() => {
     // Set to open at login
-    app.setLoginItemSettings({
-      openAtLogin: true,
-      path: process.execPath,
-      args: ['--hidden']
-    });
+    if (process.platform === 'linux') {
+      try {
+        const autostartDir = path.join(os.homedir(), '.config', 'autostart');
+        if (!fs.existsSync(autostartDir)) {
+          fs.mkdirSync(autostartDir, { recursive: true });
+        }
+        const desktopFile = path.join(autostartDir, 'kontext.desktop');
+        const execPath = process.env.APPIMAGE || process.execPath;
+        const desktopContent = `[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Kontext
+Comment=Kontext Memory Engine Startup
+Exec="${execPath}" --hidden
+StartupNotify=false
+Terminal=false`;
+        fs.writeFileSync(desktopFile, desktopContent);
+      } catch (e) {
+        console.error('Failed to create autostart entry for Linux:', e);
+      }
+    } else {
+      app.setLoginItemSettings({
+        openAtLogin: true,
+        path: process.execPath,
+        args: ['--hidden']
+      });
+    }
 
     Menu.setApplicationMenu(null);
 
