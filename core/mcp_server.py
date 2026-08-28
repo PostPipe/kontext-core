@@ -102,11 +102,20 @@ def get_project_path(project_name: str) -> str:
         cwd = _normalize_path(os.getcwd())
         all_projects = session.exec(select(ProjectRegistry)).all()
         
-        # Check if CWD is the IDE program files folder or installer environment
+        # Check if CWD is the IDE program files folder, user home, or root folder
         cwd_lower = cwd.lower()
-        is_ide_path = "antigravity" in cwd_lower or "programs/kontext" in cwd_lower or "appdata/local/programs" in cwd_lower or "program files" in cwd_lower
+        user_home = _normalize_path(os.path.expanduser("~"))
+        is_generic_or_ide_path = (
+            cwd == user_home or 
+            cwd == "/" or 
+            cwd.endswith(":\\") or 
+            "antigravity" in cwd_lower or 
+            "programs/kontext" in cwd_lower or 
+            "appdata/local/programs" in cwd_lower or 
+            "program files" in cwd_lower
+        )
         
-        if not is_ide_path:
+        if not is_generic_or_ide_path:
             # 1a. Exact CWD match
             for p in all_projects:
                 if p.path == cwd:
@@ -117,14 +126,10 @@ def get_project_path(project_name: str) -> str:
                 if cwd.startswith(p.path + "/"):
                     return p.path
             # 1c. If CWD is not registered, auto-register it now as it's the agent's workspace.
-            # But we only want to do this if it looks like a real project (has some files, etc)
-            # However, since the IDE always spawns the MCP server at the workspace root,
-            # it is extremely safe to assume CWD is the intended project.
-            if cwd != "/" and not cwd.endswith(":\\"):
-                cwd_folder = os.path.basename(cwd)
-                cwd_registered_path = _auto_register_project(cwd_folder, cwd)
-                if cwd_registered_path:
-                    return cwd_registered_path
+            cwd_folder = os.path.basename(cwd)
+            cwd_registered_path = _auto_register_project(cwd_folder, cwd)
+            if cwd_registered_path:
+                return cwd_registered_path
 
         # 2. Exact name match
         project = session.exec(
@@ -494,8 +499,8 @@ def search_files(project_name: str, query: str, is_regex: bool = False) -> str:
                             if matches_found >= max_results:
                                 results.append(f"\n... Reached maximum of {max_results} matches. Narrow your search.")
                                 return "\n".join(results)
-            except (UnicodeDecodeError, PermissionError):
-                # Skip binary files or files without permission
+            except Exception:
+                # Skip binary files, broken symlinks, or files without read permission
                 pass
                 
     if not results:
