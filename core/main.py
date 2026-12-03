@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import SQLModel, Session, select, func
 from typing import List, Optional
 from pydantic import BaseModel
-from database import central_engine, get_central_session, get_project_session
+from database import central_engine, get_central_session, get_project_session, dispose_project_engine
 import models
 from sqlalchemy.exc import IntegrityError
 import os
@@ -195,6 +195,13 @@ def delete_project(project_id: int, session: Session = Depends(get_central_sessi
     path = project.path
     session.delete(project)
     session.commit()
+
+    try:
+        from watcher import watcher
+        watcher.unwatch_project(path)
+    except Exception:
+        pass
+    dispose_project_engine(path)
     
     try:
         kontext_dir = os.path.join(path, ".kontext")

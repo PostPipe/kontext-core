@@ -72,7 +72,6 @@ class ProjectEventHandler(FileSystemEventHandler):
     def __init__(self, project_path: str, debounce_seconds: float = 1.0):
         self.project_path = project_path
         self.debounce_seconds = debounce_seconds
-        self._last_event_time = {}
         
     def _should_process(self, event) -> bool:
         if event.is_directory:
@@ -89,6 +88,11 @@ class ProjectEventHandler(FileSystemEventHandler):
             last_time = _file_debounce.get(event_path, 0)
             if now - last_time < self.debounce_seconds:
                 return
+            if len(_file_debounce) > 2000:
+                cutoff = now - max(self.debounce_seconds * 10, 10.0)
+                stale = [k for k, ts in _file_debounce.items() if ts < cutoff]
+                for k in stale:
+                    del _file_debounce[k]
             _file_debounce[event_path] = now
         func(*args)
         
@@ -153,6 +157,16 @@ class ProjectWatcher:
         
     def list_watched_projects(self) -> list:
         return list(self.watches.keys())
+
+    def unwatch_project(self, path: str):
+        with self._lock:
+            watch = self.watches.pop(path, None)
+            self._active_watchers.pop(path, None)
+        if watch is not None:
+            try:
+                self.observer.unschedule(watch)
+            except Exception as e:
+                print(f"Warning: Could not unschedule watcher for {path}: {e}")
         
     def stop(self):
         self.observer.stop()
