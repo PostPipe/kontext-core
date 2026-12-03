@@ -75,10 +75,12 @@ jobs:
 
       - name: "Build Electron App (Windows - NSIS Setup .exe)"
         if: matrix.platform == 'win'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
         run: |
           cd ui
           npm run build
-          npx electron-builder --win -c.directories.output=release
+          npx electron-builder --win -c.directories.output=release -c.win.signAndEditExecutable=false
 
       - name: "Build Electron App (macOS - .dmg)"
         if: matrix.platform == 'mac'
