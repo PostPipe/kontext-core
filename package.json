@@ -1,0 +1,63 @@
+{
+  "name": "Kontext",
+  "version": "0.3.0",
+  "description": "Memory engine for AI agents",
+  "scripts": {
+    "dev": "cd core && uvicorn main:app --reload --port 8000",
+    "build": "cd core && python -c 'import models; from database import central_engine; from sqlmodel import SQLModel; SQLModel.metadata.create_all(central_engine)'",
+    "start": "uvicorn main:app --host 0.0.0.0 --port 8000",
+    "cli": "python cli/kontext_cli.py",
+    "test": "python -m pytest tests/"
+  },
+  "dependencies": {
+    "fastapi": "^0.138.0",
+    "uvicorn": {
+      "version": "^0.49.0",
+      "extras": ["standard"]
+    },
+    "sqlmodel": "^0.0.38",
+    "sqlalchemy": "^2.0.51",
+    "python-dotenv": "^1.0.1",
+    "click": "^8.4.2",
+    "httpx": "^0.28.1",
+    "watchdog": "^6.0.0"
+  },
+  "devDependencies": {
+    "pytest": "^8.0.0",
+    "httpx": "^0.28.0"
+  },
+  "databases": {
+    "kontext": {
+      "url": "file:.kontext/kontext.db"
+    },
+    "perProject": {
+      "dir": ".kontext/memory.db"
+    }
+  },
+  "mcp": {
+    "name": "kontext",
+    "transport": "stdio",
+    "tools": [
+      {"name": "get_context", "description": "Get project context"},
+      {"name": "store_decision", "description": "Store an architecture decision"},
+      {"name": "store_note", "description": "Store a project note"},
+      {"name": "search_memory", "description": "Search project memory"},
+      {"name": "get_file_activity", "description": "Get file activity"}
+    ]
+  },
+  "splice": {
+    "apiVersion": "3.0.0",
+    "specPath": "./cli/openapi.json",
+    "tools": [
+      "listProjects",
+      "registerProjectByPath", 
+      "getProjectInfo",
+      "searchDecisions",
+      "createDecision",
+      "searchNotes",
+      "createNote",
+      "getFileActivity"
+    ],
+    "defaultPort": 8000
+  }
+}

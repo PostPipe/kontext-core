@@ -107,7 +107,7 @@ export default function EditDecisionModal({ projectId, projectName, decision, on
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose} disabled={loading}>Cancel</button>
             <button type="submit" className="btn btn-primary" disabled={loading || !form.title?.trim() || !form.decision?.trim() || !form.reason?.trim()}>
-              {loading ? 'Saving…' : 'Update Decision'}
+              {loading ? 'Saving…' : 'Save'}
             </button>
           </div>
         </form>

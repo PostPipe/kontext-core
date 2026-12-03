@@ -1,9 +1,10 @@
 {
   "name": "kontext",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Kontext Memory Engine",
   "author": "postpipe",
+  "desktopName": "Kontext",
   "homepage": "https://github.com/postpipe/kontext",
   "type": "module",
   "main": "electron/main.cjs",
@@ -46,6 +47,7 @@
         "deb",
         "rpm"
       ],
+      "syncDesktopName": true,
       "maintainer": "postpipe <postpipe@example.com>",
       "category": "Development",
       "icon": "public/Kontext.png"

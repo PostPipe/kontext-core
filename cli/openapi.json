@@ -1,0 +1,195 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Kontext API",
+    "version": "0.3.0",
+    "description": "Memory engine for AI agents with project-level context storage. Compatible with Splice."
+  },
+  "servers": [
+    {"url": "https://kontext.vercel.app", "description": "Vercel Production Server"},
+    {"url": "http://localhost:8000", "description": "Local Development Server"}
+  ],
+  "paths": {
+    "/projects/": {
+      "get": {
+        "summary": "List all registered projects",
+        "operationId": "listProjects"
+      },
+      "post": {
+        "summary": "Register a new project"
+      }
+    },
+    "/projects/by-path/{project_path}": {
+      "get": {
+        "summary": "Get project by path",
+        "operationId": "getProjectByPath"
+      }
+    },
+    "/projects/register": {
+      "post": {
+        "summary": "Register project by path",
+        "operationId": "registerProjectByPath"
+      }
+    },
+    "/projects/{project_id}/decisions/": {
+      "get": {
+        "summary": "List decisions (paginated)",
+        "operationId": "listDecisions"
+      },
+      "post": {
+        "summary": "Create a decision",
+        "operationId": "createDecision"
+      }
+    },
+    "/projects/{project_id}/decisions/search": {
+      "get": {
+        "summary": "Search decisions",
+        "operationId": "searchDecisions"
+      }
+    },
+    "/projects/{project_id}/decisions/{decision_id}": {
+      "get": {"summary": "Get decision"},
+      "put": {"summary": "Update decision"},
+      "delete": {"summary": "Delete decision"}
+    },
+    "/projects/{project_id}/notes/": {
+      "get": {
+        "summary": "List notes (paginated)",
+        "operationId": "listNotes"
+      },
+      "post": {
+        "summary": "Create a note",
+        "operationId": "createNote"
+      }
+    },
+    "/projects/{project_id}/notes/search": {
+      "get": {
+        "summary": "Search notes",
+        "operationId": "searchNotes"
+      }
+    },
+    "/projects/{project_id}/notes/{note_id}": {
+      "get": {"summary": "Get note"},
+      "put": {"summary": "Update note"},
+      "delete": {"summary": "Delete note"}
+    },
+    "/projects/{project_id}/file-activity/": {
+      "get": {
+        "summary": "Get file activity",
+        "operationId": "getFileActivity"
+      }
+    },
+    "/projects/{project_id}/info": {
+      "get": {
+        "summary": "Get project info and memory stats",
+        "operationId": "getProjectInfo"
+      }
+    },
+    "/metrics": {
+      "get": {
+        "summary": "Get server metrics",
+        "operationId": "getMetrics"
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "summary": "OpenAPI spec",
+        "operationId": "getOpenApiSpec"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Project": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "name": {"type": "string"},
+          "path": {"type": "string"},
+          "description": {"type": "string", "nullable": true},
+          "created_at": {"type": "string"}
+        }
+      },
+      "Decision": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "title": {"type": "string"},
+          "decision": {"type": "string"},
+          "reason": {"type": "string"},
+          "alternatives": {"type": "string", "nullable": true},
+          "trade_offs": {"type": "string", "nullable": true},
+          "status": {"type": "string"},
+          "impact_scope": {"type": "string", "nullable": true},
+          "tags": {"type": "string", "nullable": true},
+          "created_at": {"type": "string"},
+          "updated_at": {"type": "string"}
+        }
+      },
+      "Note": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "title": {"type": "string"},
+          "content": {"type": "string"},
+          "related_files": {"type": "string", "nullable": true},
+          "tags": {"type": "string", "nullable": true},
+          "created_at": {"type": "string"},
+          "updated_at": {"type": "string"}
+        }
+      },
+      "ProjectInfo": {
+        "type": "object",
+        "properties": {
+          "project_path": {"type": "string"},
+          "decisions_count": {"type": "integer"},
+          "notes_count": {"type": "integer"},
+          "file_records_count": {"type": "integer"},
+          "memory_db_size_bytes": {"type": "integer"},
+          "memory_db_size_human": {"type": "string"}
+        }
+      }
+    }
+  },
+  "x-splice-tools": [
+    {
+      "id": "listProjects",
+      "description": "List all registered projects"
+    },
+    {
+      "id": "registerProjectByPath",
+      "description": "Register project by absolute path",
+      "parameters": ["project_path"]
+    },
+    {
+      "id": "getProjectInfo",
+      "description": "Get project info and memory statistics",
+      "parameters": ["project_id"]
+    },
+    {
+      "id": "searchDecisions",
+      "description": "Search decisions by keyword",
+      "parameters": ["project_path", "q"]
+    },
+    {
+      "id": "createDecision",
+      "description": "Create an architecture decision",
+      "parameters": ["project_path", "title", "decision", "reason", "status", "tags"]
+    },
+    {
+      "id": "searchNotes",
+      "description": "Search notes by keyword",
+      "parameters": ["project_path", "q"]
+    },
+    {
+      "id": "createNote",
+      "description": "Create a project note",
+      "parameters": ["project_path", "title", "content", "tags"]
+    },
+    {
+      "id": "getFileActivity",
+      "description": "Get recent file activity for a project",
+      "parameters": ["project_path", "limit"]
+    }
+  ]
+}

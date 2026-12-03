@@ -79,7 +79,7 @@ export default function EditNoteModal({ projectId, projectName, note, onClose, o
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose} disabled={loading}>Cancel</button>
             <button type="submit" className="btn btn-primary" disabled={loading || !form.title?.trim() || !form.content?.trim()}>
-              {loading ? 'Saving…' : 'Update Note'}
+              {loading ? 'Saving…' : 'Save'}
             </button>
           </div>
         </form>

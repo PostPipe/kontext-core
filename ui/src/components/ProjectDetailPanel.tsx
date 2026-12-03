@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
   X, GitBranch, StickyNote, Plus, Clock, ChevronDown, ChevronUp, Loader2,
-  Pencil, Trash2, FileText, FilePlus, FileEdit, FileX, Activity, Info, Search
+  Pencil, Trash2, FileText, FilePlus, FileEdit, FileX, Activity, Search
 } from 'lucide-react';
 import {
   fetchDecisions, fetchNotes, fetchFileActivity,
@@ -86,7 +86,6 @@ function DecisionCard({ d, onEdit, onDelete }: { d: Decision; onEdit: () => void
     <div className="decision-card glass slide-in-right">
       <div className="decision-card-header">
         <div className="decision-card-title-row">
-          <div className="timeline-dot" />
           <div className="decision-main">
             <div className="decision-title-row">
               <span className="decision-title">{d.title}</span>
@@ -116,14 +115,14 @@ function DecisionCard({ d, onEdit, onDelete }: { d: Decision; onEdit: () => void
       </div>
 
       <div className="decision-reason">
-        <span className="reason-label">Reason</span>
+        <span className="reason-label">Why</span>
         <p>{d.reason}</p>
       </div>
 
       {hasExtra && (
         <>
           <button className="expand-btn" onClick={() => setExpanded(!expanded)}>
-            {expanded ? <><ChevronUp size={13} /> Hide details</> : <><ChevronDown size={13} /> View details</>}
+            {expanded ? <><ChevronUp size={13} /> Less</> : <><ChevronDown size={13} /> More</>}
           </button>
           {expanded && (
             <div className="decision-extras fade-in">
@@ -322,26 +321,15 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
   return (
     <>
       <div className="detail-panel glass slide-in-right">
-        {/* Header */}
-        <div className="detail-header" style={{ paddingBottom: '8px' }}>
-          <div>
+        <div className="detail-header">
+          <div className="detail-heading">
+            <span className="detail-eyebrow">Project memory</span>
             <h2 className="detail-project-name">{project.name}</h2>
-            <p className="detail-project-path font-mono">{project.path}</p>
+            <p className="detail-project-path" title={project.path}>{project.path}</p>
           </div>
-          <button className="btn btn-ghost btn-sm icon-btn" onClick={onClose}>
-            <X size={16} />
+          <button className="btn btn-ghost btn-sm icon-btn" onClick={onClose} aria-label="Close project memory">
+            <X size={15} />
           </button>
-        </div>
-
-        <div style={{ padding: '12px 20px 0', marginBottom: '8px' }}>
-          <div className="permission-info" style={{ marginTop: 0, marginBottom: 0 }}>
-            <span className="permission-info-title">
-              <Info size={13} /> IDE Permission Tip
-            </span>
-            <p style={{ fontSize: '11px', margin: 0 }}>
-              If your AI agent isn't auto-saving context or asks for path permissions, click <strong>"Always Allow"</strong> on the IDE security prompt.
-            </p>
-          </div>
         </div>
 
         {/* Tabs */}
@@ -391,7 +379,7 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
             <input
               type="text"
               className="input panel-search-input"
-              placeholder={`Search ${tab === 'decisions' ? 'decisions' : tab === 'notes' ? 'notes' : 'activity logs'}...`}
+              placeholder="Search..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
             />
@@ -419,16 +407,19 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
               <EmptyState
                 icon={<GitBranch size={32} />}
                 title="No decisions yet"
-                desc="Document architectural decisions made in this project so your AI agents remember them."
+                desc="Save important technical choices."
                 action={() => setShowAddDecision(true)}
-                actionLabel="Add First Decision"
+                actionLabel="Add decision"
               />
             ) : filteredDecisions.length === 0 ? (
-              <div className="empty-state" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                <Search size={28} style={{ marginBottom: '8px', opacity: 0.5, display: 'block', margin: '0 auto 8px' }} />
-                <p style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>No decisions match your search</p>
-                <p style={{ fontSize: '11px', marginTop: '4px' }}>Try typing a different keyword</p>
-              </div>
+              <EmptyState
+                icon={<Search size={28} />}
+                title="No matches"
+                desc="Try another search."
+                action={() => {}}
+                actionLabel=""
+                hideAction
+              />
             ) : (
               <div className="timeline-list">
                 {filteredDecisions.map(d => (
@@ -446,16 +437,19 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
               <EmptyState
                 icon={<StickyNote size={32} />}
                 title="No notes yet"
-                desc="Save project rules, preferences, and conventions for AI agents."
+                desc="Save project rules and preferences."
                 action={() => setShowAddNote(true)}
-                actionLabel="Add First Note"
+                actionLabel="Add note"
               />
             ) : filteredNotes.length === 0 ? (
-              <div className="empty-state" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                <Search size={28} style={{ marginBottom: '8px', opacity: 0.5, display: 'block', margin: '0 auto 8px' }} />
-                <p style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>No notes match your search</p>
-                <p style={{ fontSize: '11px', marginTop: '4px' }}>Try typing a different keyword</p>
-              </div>
+              <EmptyState
+                icon={<Search size={28} />}
+                title="No matches"
+                desc="Try another search."
+                action={() => {}}
+                actionLabel=""
+                hideAction
+              />
             ) : (
               <div className="notes-list">
                 {filteredNotes.map(n => (
@@ -473,29 +467,27 @@ export default function ProjectDetailPanel({ project, onClose }: Props) {
             fileEvents.length === 0 ? (
               <EmptyState
                 icon={<Activity size={32} />}
-                title="No file activity yet"
-                desc="File changes in this project will appear here in real-time as the watcher detects them."
+                title="No activity yet"
+                desc="File changes will appear here."
                 action={() => {}}
                 actionLabel=""
                 hideAction
               />
             ) : filteredFileEvents.length === 0 ? (
-              <div className="empty-state" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                <Search size={28} style={{ marginBottom: '8px', opacity: 0.5, display: 'block', margin: '0 auto 8px' }} />
-                <p style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>No activity logs match your search</p>
-                <p style={{ fontSize: '11px', marginTop: '4px' }}>Try typing a different keyword</p>
-              </div>
+              <EmptyState
+                icon={<Search size={28} />}
+                title="No matches"
+                desc="Try another search."
+                action={() => {}}
+                actionLabel=""
+                hideAction
+              />
             ) : (
               <div className="activity-feed">
                 <div className="activity-header">
                   <span className="activity-count">
-                    {searchQuery ? `${formatNumber(filteredFileEvents.length)} of ${formatNumber(totalActivity)}` : `${formatNumber(totalActivity)}`} total events
+                    {searchQuery ? `${formatNumber(filteredFileEvents.length)} of ${formatNumber(totalActivity)}` : formatNumber(totalActivity)} events
                   </span>
-                  <div className="activity-legend">
-                    <span className="legend-item legend-created"><span className="legend-dot" /> Created</span>
-                    <span className="legend-item legend-modified"><span className="legend-dot" /> Modified</span>
-                    <span className="legend-item legend-deleted"><span className="legend-dot" /> Deleted</span>
-                  </div>
                 </div>
                 <div className="activity-list">
                   {filteredFileEvents.map(event => (

@@ -165,23 +165,66 @@ export const fetchMcpConfig = () =>
   apiFetch<McpConfig>('/mcp-config');
 
 // --- IPC Integration Wrappers ---
-export interface IntegrationStatus {
-  gemini: { exists: boolean; path: string };
-  claude: { exists: boolean; path: string };
+export interface ClientIntegration {
+  exists: boolean;
+  connected: boolean;
+  path: string;
 }
+
+export interface IntegrationStatus {
+  gemini: ClientIntegration;
+  claude: ClientIntegration;
+  cursor: ClientIntegration;
+  windsurf: ClientIntegration;
+  claudeCode: ClientIntegration;
+  vscode: ClientIntegration;
+}
+
+const emptyClient = (): ClientIntegration => ({ exists: false, connected: false, path: '' });
 
 export const checkIntegrations = async (): Promise<IntegrationStatus> => {
   if (window.require) {
     const { ipcRenderer } = window.require('electron');
     return await ipcRenderer.invoke('check-integrations');
   }
-  return { gemini: { exists: false, path: '' }, claude: { exists: false, path: '' } };
+  return {
+    gemini: emptyClient(),
+    claude: emptyClient(),
+    cursor: emptyClient(),
+    windsurf: emptyClient(),
+    claudeCode: emptyClient(),
+    vscode: emptyClient(),
+  };
 };
 
-export const installIntegration = async (configPath: string, command: string, args: string[]): Promise<{ success: boolean; error?: string }> => {
+export const selectMcpConfigFile = async (): Promise<string | null> => {
   if (window.require) {
     const { ipcRenderer } = window.require('electron');
-    return await ipcRenderer.invoke('install-integration', configPath, command, args);
+    return await ipcRenderer.invoke('select-mcp-config');
+  }
+  return null;
+};
+
+export const installIntegration = async (
+  configPath: string,
+  command: string,
+  args: string[],
+  rootKey: 'mcpServers' | 'servers' = 'mcpServers'
+): Promise<{ success: boolean; error?: string }> => {
+  if (window.require) {
+    const { ipcRenderer } = window.require('electron');
+    return await ipcRenderer.invoke('install-integration', configPath, command, args, rootKey);
+  }
+  return { success: false, error: 'Electron not available' };
+};
+
+export const uninstallIntegration = async (
+  configPath: string,
+  rootKey: 'mcpServers' | 'servers' = 'mcpServers'
+): Promise<{ success: boolean; error?: string }> => {
+  if (window.require) {
+    const { ipcRenderer } = window.require('electron');
+    return await ipcRenderer.invoke('uninstall-integration', configPath, rootKey);
   }
   return { success: false, error: 'Electron not available' };
 };

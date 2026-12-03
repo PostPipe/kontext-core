@@ -1,0 +1,117 @@
+name: Build & Release Kontext
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            artifact_name: Kontext-Linux-Fedora-Packages
+          - os: windows-latest
+            platform: win
+            artifact_name: Kontext-Windows-Installer
+          - os: macos-latest
+            platform: mac
+            artifact_name: Kontext-macOS-DMG
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python Dependencies
+        run: |
+          cd core
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Build Core & MCP Binaries
+        run: |
+          cd core
+          pyinstaller kontext-core.spec --clean -y
+          pyinstaller kontext-mcp.spec --clean -y
+
+      - name: Install RPM tools (Linux/Fedora packaging)
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: 'ui/package-lock.json'
+
+      - name: Install UI Dependencies
+        run: |
+          cd ui
+          npm ci
+
+      - name: Build Electron App (Linux: AppImage, deb, rpm)
+        if: matrix.platform == 'linux'
+        run: |
+          cd ui
+          npm run electron:build:linux -- -c.directories.output=release
+
+      - name: Build Electron App (Windows: NSIS Setup .exe)
+        if: matrix.platform == 'win'
+        run: |
+          cd ui
+          npm run build
+          npx electron-builder --win -c.directories.output=release
+
+      - name: Build Electron App (macOS: .dmg)
+        if: matrix.platform == 'mac'
+        run: |
+          cd ui
+          npm run electron:build:mac -- -c.directories.output=release
+
+      - name: Upload Platform Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: |
+            ui/release/*.exe
+            ui/release/*.dmg
+            ui/release/*.AppImage
+            ui/release/*.deb
+            ui/release/*.rpm
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/**/*

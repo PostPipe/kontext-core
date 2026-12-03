@@ -41,7 +41,7 @@ export default function AddNoteModal({ projectId, projectName, onClose, onCreate
               <StickyNote size={18} />
             </div>
             <div>
-              <h2 className="modal-title">New Project Note</h2>
+              <h2 className="modal-title">New note</h2>
               <p className="modal-sub-tag">in <span className="highlight">{projectName}</span></p>
             </div>
           </div>
@@ -77,7 +77,7 @@ export default function AddNoteModal({ projectId, projectName, onClose, onCreate
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose} disabled={loading}>Cancel</button>
             <button type="submit" className="btn btn-primary" disabled={loading || !form.title.trim() || !form.content.trim()}>
-              {loading ? 'Saving…' : 'Save Note'}
+              {loading ? 'Saving…' : 'Save'}
             </button>
           </div>
         </form>

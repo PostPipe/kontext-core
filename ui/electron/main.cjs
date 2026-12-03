@@ -72,35 +72,104 @@ ipcMain.handle('select-directory', async () => {
   return result.filePaths[0];
 });
 
+function inspectMcpConfig(configPath, rootKey = 'mcpServers') {
+  if (!configPath) return { exists: false, connected: false, path: '' };
+  const exists = fs.existsSync(configPath);
+  let connected = false;
+  if (exists) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8') || '{}');
+      connected = Boolean(parsed && parsed[rootKey] && parsed[rootKey].kontext);
+    } catch {
+      connected = false;
+    }
+  }
+  return { exists, connected, path: configPath };
+}
+
 ipcMain.handle('check-integrations', async () => {
-  const geminiPath = path.join(os.homedir(), '.gemini/antigravity/mcp_config.json');
-  
-  const claudeMacPath = path.join(os.homedir(), 'Library/Application Support/Claude/claude_desktop_config.json');
-  const claudeWinPath = process.env.APPDATA ? path.join(process.env.APPDATA, 'Claude/claude_desktop_config.json') : '';
-  const claudeLinuxPath = path.join(os.homedir(), '.config/Claude/claude_desktop_config.json');
-  const claudePath = process.platform === 'darwin' ? claudeMacPath : (process.platform === 'win32' ? claudeWinPath : claudeLinuxPath);
+  const home = os.homedir();
+  const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+
+  const geminiAntigravity = path.join(home, '.gemini', 'antigravity', 'mcp_config.json');
+  const geminiConfig = path.join(home, '.gemini', 'config', 'mcp_config.json');
+  const geminiPath = fs.existsSync(geminiAntigravity) ? geminiAntigravity : (fs.existsSync(geminiConfig) ? geminiConfig : geminiAntigravity);
+
+  const claudePath = process.platform === 'darwin'
+    ? path.join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')
+    : process.platform === 'win32'
+    ? path.join(appData, 'Claude', 'claude_desktop_config.json')
+    : path.join(home, '.config', 'Claude', 'claude_desktop_config.json');
+
+  const cursorPath = path.join(home, '.cursor', 'mcp.json');
+  const windsurfPath = path.join(home, '.codeium', 'windsurf', 'mcp_config.json');
+  const claudeCodePath = path.join(home, '.claude.json');
+  const vscodePath = process.platform === 'darwin'
+    ? path.join(home, 'Library', 'Application Support', 'Code', 'User', 'mcp.json')
+    : process.platform === 'win32'
+    ? path.join(appData, 'Code', 'User', 'mcp.json')
+    : path.join(home, '.config', 'Code', 'User', 'mcp.json');
 
   return {
-    gemini: { exists: fs.existsSync(geminiPath), path: geminiPath },
-    claude: { exists: claudePath && fs.existsSync(claudePath), path: claudePath }
+    gemini: inspectMcpConfig(geminiPath, 'mcpServers'),
+    claude: inspectMcpConfig(claudePath, 'mcpServers'),
+    cursor: inspectMcpConfig(cursorPath, 'mcpServers'),
+    windsurf: inspectMcpConfig(windsurfPath, 'mcpServers'),
+    claudeCode: inspectMcpConfig(claudeCodePath, 'mcpServers'),
+    vscode: inspectMcpConfig(vscodePath, 'servers'),
   };
 });
 
-ipcMain.handle('install-integration', async (event, configPath, command, args) => {
+ipcMain.handle('select-mcp-config', async () => {
+  if (!mainWindow) return null;
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Select MCP Client Config JSON',
+    filters: [{ name: 'JSON Files', extensions: ['json'] }, { name: 'All Files', extensions: ['*'] }],
+    properties: ['openFile']
+  });
+  if (result.canceled || !result.filePaths.length) return null;
+  return result.filePaths[0];
+});
+
+ipcMain.handle('install-integration', async (event, configPath, command, args, rootKey = 'mcpServers') => {
   try {
+    const key = rootKey || 'mcpServers';
     if (!fs.existsSync(configPath)) {
       fs.mkdirSync(path.dirname(configPath), { recursive: true });
-      fs.writeFileSync(configPath, JSON.stringify({ mcpServers: {} }, null, 2));
+      fs.writeFileSync(configPath, JSON.stringify({ [key]: {} }, null, 2));
     }
     const data = fs.readFileSync(configPath, 'utf8');
-    let config = JSON.parse(data || '{}');
-    if (!config.mcpServers) config.mcpServers = {};
-    
-    config.mcpServers['kontext'] = { command, args };
+    let config = {};
+    try {
+      config = JSON.parse(data || '{}');
+    } catch {
+      config = {};
+    }
+    if (!config[key] || typeof config[key] !== 'object') config[key] = {};
+
+    config[key]['kontext'] = key === 'servers'
+      ? { type: 'stdio', command, args }
+      : { command, args };
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
     return { success: true };
   } catch (err) {
     console.error('Failed to install integration', err);
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.handle('uninstall-integration', async (event, configPath, rootKey = 'mcpServers') => {
+  try {
+    const key = rootKey || 'mcpServers';
+    if (!configPath || !fs.existsSync(configPath)) return { success: true };
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8') || '{}');
+    if (config[key] && config[key]['kontext']) {
+      delete config[key]['kontext'];
+      fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
+    }
+    return { success: true };
+  } catch (err) {
+    console.error('Failed to uninstall integration', err);
     return { success: false, error: err.message };
   }
 });
@@ -131,7 +200,7 @@ function createWindow() {
     width: 1200,
     height: 800,
     show: false, // Don't show until ready or requested
-    backgroundColor: '#1C1C1C', // Match dark mode primary bg
+    backgroundColor: '#0c0d10',
     icon: path.join(__dirname, '../public/Kontext.png'),
     webPreferences: {
       nodeIntegration: true,

@@ -1,13 +1,38 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  FolderOpen, Settings,
-  Plus, Search, Trash2, ChevronRight, Loader2, RefreshCw,
-  Server, Zap, AlertCircle, Clock, BrainCircuit, Plug, CheckCircle
+  AlertCircle,
+  ArrowUpRight,
+  Check,
+  CheckCircle,
+  Clock,
+  Copy,
+  Database,
+  FolderOpen,
+  FolderSearch,
+  Loader2,
+  Plug,
+  Plus,
+  RefreshCw,
+  Search,
+  Server,
+  Settings,
+  Terminal,
+  Trash2,
+  Unplug,
+  Zap,
 } from 'lucide-react';
 import { Logo } from './components/Logo';
 import {
-  fetchProjects, deleteProject, fetchMcpConfig, type Project, type McpConfig,
-  checkIntegrations, installIntegration, type IntegrationStatus
+  fetchProjects,
+  deleteProject,
+  fetchMcpConfig,
+  type Project,
+  type McpConfig,
+  checkIntegrations,
+  installIntegration,
+  uninstallIntegration,
+  selectMcpConfigFile,
+  type IntegrationStatus,
 } from './api';
 import ProjectWizardModal from './components/ProjectWizardModal';
 import FirstRunWizard from './components/FirstRunWizard';
@@ -17,12 +42,16 @@ import './App.css';
 
 type NavItem = 'projects' | 'settings';
 
+const APP_VERSION = '1.1.0';
+
 function formatDate(dateStr: string) {
   const safe = dateStr.endsWith('Z') || dateStr.includes('+') || dateStr.includes('T') && dateStr.match(/[+-]\d{2}:\d{2}$/)
     ? dateStr
     : dateStr + 'Z';
   return new Date(safe).toLocaleDateString('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric'
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
   });
 }
 
@@ -63,6 +92,15 @@ export default function App() {
     }
   };
 
+  const loadMcpConfig = async () => {
+    try {
+      const data = await fetchMcpConfig();
+      setMcpConfig(data);
+    } catch (err) {
+      console.error('Failed to load MCP config:', err);
+    }
+  };
+
   const handleRefreshAll = async () => {
     setLoading(true);
     try {
@@ -75,15 +113,6 @@ export default function App() {
     }
   };
 
-  const loadMcpConfig = async () => {
-    try {
-      const data = await fetchMcpConfig();
-      setMcpConfig(data);
-    } catch (err) {
-      console.error('Failed to load MCP config:', err);
-    }
-  };
-
   useEffect(() => {
     checkBackend();
     loadProjects();
@@ -93,7 +122,7 @@ export default function App() {
   const handleDeleteClick = async (e: React.MouseEvent, project: Project) => {
     e.preventDefault();
     e.stopPropagation();
-    
+
     if (confirmId !== project.id) {
       setConfirmId(project.id);
       setTimeout(() => setConfirmId(null), 3000);
@@ -106,44 +135,38 @@ export default function App() {
       await deleteProject(project.id);
       if (selectedProject?.id === project.id) setSelectedProject(null);
       await loadProjects();
-    } catch { /* ignore */ }
-    finally { setDeletingId(null); }
+    } catch (error) {
+      console.error('Failed to remove project:', error);
+    } finally {
+      setDeletingId(null);
+    }
   };
 
-  const filteredProjects = projects.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    p.path.toLowerCase().includes(search.toLowerCase())
+  const filteredProjects = projects.filter(project =>
+    project.name.toLowerCase().includes(search.toLowerCase()) ||
+    project.path.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
-    <div className="app-shell" style={{ position: 'relative', zIndex: 1 }}>
-      {showFirstRun && (
-        <FirstRunWizard onComplete={() => setShowFirstRun(false)} />
-      )}
-      {/* ───── Sidebar ───── */}
+    <div className="app-shell">
+      {showFirstRun && <FirstRunWizard onComplete={() => setShowFirstRun(false)} />}
+
       <aside className="sidebar">
-        {/* Logo */}
         <div className="sidebar-logo">
-          <div className="logo-icon">
-            <Logo width={36} height={36} />
-          </div>
-          <div>
-            <span className="logo-name">Kontext</span>
-            <span className="logo-tag">Memory Engine</span>
-          </div>
+          <div className="logo-icon"><Logo width={30} height={30} /></div>
+          <span className="logo-name">Kontext</span>
+          <span className="version-badge">v{APP_VERSION}</span>
         </div>
 
-        {/* Nav */}
         <nav className="sidebar-nav">
+          <span className="nav-section-label">Workspace</span>
           <button
             className={`nav-item ${nav === 'projects' ? 'active' : ''}`}
             onClick={() => setNav('projects')}
           >
             <FolderOpen size={16} />
             <span>Projects</span>
-            {projects.length > 0 && (
-              <span className="nav-count">{projects.length}</span>
-            )}
+            {projects.length > 0 && <span className="nav-count">{projects.length}</span>}
           </button>
           <button
             className={`nav-item ${nav === 'settings' ? 'active' : ''}`}
@@ -154,44 +177,33 @@ export default function App() {
           </button>
         </nav>
 
-        {/* Status */}
         <div className="sidebar-status">
-          <div className="status-row">
-            <Server size={13} />
-            <span>Core Engine</span>
-            <div className={`status-dot ${backendOnline === true ? 'online' : backendOnline === false ? 'offline' : 'checking'}`} />
+          <div className="system-status">
+            <span className={`status-dot ${backendOnline === true ? 'online' : backendOnline === false ? 'offline' : 'checking'}`} />
+            <div>
+              <span className="status-title">
+                {backendOnline === false ? 'Core offline' : backendOnline === true ? 'System online' : 'Connecting'}
+              </span>
+              <span className="status-hint">Local workspace</span>
+            </div>
           </div>
-          <div className="status-row">
-            <Zap size={13} />
-            <span>MCP Server</span>
-            <div className="status-dot mcp" />
-          </div>
-          <p className="status-hint">
-            {backendOnline === false
-              ? '⚠ Core Engine offline. Start uvicorn.'
-              : backendOnline === true
-              ? 'All systems operational'
-              : 'Checking status…'}
-          </p>
-          {/* Theme toggle */}
           <div className="sidebar-theme-row">
-            <span className="status-hint" style={{ flex: 1 }}>Appearance</span>
-            <ThemeToggle variant='circle-blur' start='bottom-up' />
+            <span>Theme</span>
+            <ThemeToggle variant="circle-blur" start="bottom-up" />
           </div>
+          <span className="app-version">Kontext {APP_VERSION}</span>
         </div>
       </aside>
 
-      {/* ───── Main ───── */}
       <main className="main-content">
         {nav === 'projects' ? (
           <>
-            {/* Topbar */}
-            <div className="topbar">
+            <header className="topbar">
               <div className="topbar-left">
-                <h1 className="page-title">Projects</h1>
-                <span className="page-count badge badge-violet">
-                  {filteredProjects.length} registered
-                </span>
+                <div className="page-heading">
+                  <h1 className="page-title">Projects</h1>
+                  <p>{projects.length} local workspaces</p>
+                </div>
               </div>
               <div className="topbar-right">
                 <div className="search-wrap">
@@ -199,118 +211,104 @@ export default function App() {
                   <input
                     ref={searchRef}
                     className="search-input"
-                    placeholder="Search projects…"
+                    placeholder="Search..."
+                    aria-label="Search projects"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                   />
                 </div>
-                <button className="btn btn-ghost btn-sm" onClick={loadProjects} title="Refresh">
+                <button className="btn btn-ghost btn-sm icon-btn" onClick={loadProjects} title="Refresh" aria-label="Refresh projects">
                   <RefreshCw size={14} />
                 </button>
                 <button className="btn btn-primary" onClick={() => setShowRegister(true)}>
                   <Plus size={15} />
-                  Register Project
+                  Add project
                 </button>
               </div>
-            </div>
+            </header>
 
-            {/* Offline banner */}
             {backendOnline === false && (
               <div className="offline-banner fade-in">
-                <AlertCircle size={16} />
-                <span>Core Engine is offline. Run: <code>python -m uvicorn main:app --reload</code> inside the <code>core/</code> directory.</span>
+                <AlertCircle size={15} />
+                <span>Core is offline.</span>
+                <button onClick={handleRefreshAll}>Try again</button>
               </div>
             )}
 
-            {/* Projects grid */}
             <div className={`projects-area ${selectedProject ? 'with-panel' : ''}`}>
               <div className="projects-grid">
                 {loading ? (
-                  Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="project-card-skeleton glass">
-                      <div className="skeleton" style={{ height: 18, width: '60%', marginBottom: 12 }} />
-                      <div className="skeleton" style={{ height: 13, width: '90%', marginBottom: 8 }} />
-                      <div className="skeleton" style={{ height: 13, width: '40%' }} />
+                  Array.from({ length: 6 }).map((_, index) => (
+                    <div key={index} className="project-card-skeleton">
+                      <div className="skeleton" style={{ height: 16, width: '55%', marginBottom: 14 }} />
+                      <div className="skeleton" style={{ height: 12, width: '85%', marginBottom: 28 }} />
+                      <div className="skeleton" style={{ height: 11, width: '35%' }} />
                     </div>
                   ))
                 ) : filteredProjects.length === 0 ? (
                   <div className="empty-projects fade-in">
                     {backendOnline === false ? (
                       <>
-                        <Server size={40} style={{ color: 'var(--accent-red)' }} />
-                        <h2>Core Engine is Offline</h2>
-                        <p>We couldn't connect to the backend server. Please make sure it's running.</p>
+                        <Server size={30} />
+                        <h2>Core offline</h2>
+                        <p>The local server is unavailable.</p>
                         <button className="btn btn-primary" onClick={handleRefreshAll}>
-                          <RefreshCw size={15} /> Refresh Connection
+                          <RefreshCw size={14} /> Try again
                         </button>
-                        <p style={{ fontSize: '12px', marginTop: '8px', opacity: 0.7 }}>
-                          If refreshing doesn't fix it, try restarting the app or your PC.
-                        </p>
                       </>
                     ) : search ? (
                       <>
-                        <Search size={40} />
-                        <h2>No results for "{search}"</h2>
-                        <p>Try a different project name or path.</p>
+                        <Search size={30} />
+                        <h2>No projects found</h2>
+                        <p>Try another search.</p>
                       </>
                     ) : (
                       <>
-                        <FolderOpen size={40} />
-                        <h2>No projects registered</h2>
-                        <p>Register your first project to start building its memory.</p>
+                        <FolderOpen size={30} />
+                        <h2>No projects yet</h2>
+                        <p>Add a workspace to get started.</p>
                         <button className="btn btn-primary" onClick={() => setShowRegister(true)}>
-                          <Plus size={15} /> Register Project
+                          <Plus size={14} /> Add project
                         </button>
                       </>
                     )}
                   </div>
                 ) : (
-                  filteredProjects.map(p => (
+                  filteredProjects.map(project => (
                     <div
-                      key={p.id}
+                      key={project.id}
                       role="button"
                       tabIndex={0}
-                      className={`project-card glass fade-in ${selectedProject?.id === p.id ? 'selected' : ''}`}
-                      onClick={(e) => {
+                      className={`project-card fade-in ${selectedProject?.id === project.id ? 'selected' : ''}`}
+                      onClick={e => {
                         if ((e.target as HTMLElement).closest('button')) return;
-                        setSelectedProject(prev => prev?.id === p.id ? null : p);
+                        setSelectedProject(previous => previous?.id === project.id ? null : project);
                       }}
-                      onKeyDown={e => e.key === 'Enter' && setSelectedProject(prev => prev?.id === p.id ? null : p)}
+                      onKeyDown={e => e.key === 'Enter' && setSelectedProject(previous => previous?.id === project.id ? null : project)}
                     >
-                      {/* Card main content */}
                       <div className="card-top-area">
                         <div className="card-header-row">
-                          <div className="card-icon">
-                            <FolderOpen size={16} />
-                          </div>
-                          <div className="card-badge-row">
-                            <span className="badge badge-green">
-                              <span className="dot-pulse" /> Active
-                            </span>
-                          </div>
+                          <div className="card-icon"><FolderOpen size={16} /></div>
+                          <ArrowUpRight size={15} className="card-open-icon" />
                         </div>
-
-                        <h3 className="card-name">{p.name}</h3>
-                        <p className="card-path font-mono">{p.path}</p>
-
-                        <div className="card-meta">
-                          <Clock size={11} />
-                          <span>Registered {formatDate(p.created_at)}</span>
-                        </div>
+                        <h3 className="card-name">{project.name}</h3>
+                        <p className="card-path" title={project.path}>{project.path}</p>
                       </div>
 
-                      {/* Actions */}
                       <div className="card-actions">
-                        <span className="card-view-hint">
-                          View Memory <ChevronRight size={13} />
+                        <span className="card-meta">
+                          <Clock size={11} />
+                          {formatDate(project.created_at)}
                         </span>
                         <button
-                          className={`btn btn-sm ${confirmId === p.id ? 'btn-danger' : 'btn-ghost'}`}
-                          onClick={e => handleDeleteClick(e, p)}
-                          disabled={deletingId === p.id}
+                          className={`btn btn-sm ${confirmId === project.id ? 'btn-danger' : 'btn-ghost'}`}
+                          onClick={e => handleDeleteClick(e, project)}
+                          disabled={deletingId === project.id}
+                          aria-label={confirmId === project.id ? `Confirm removal of ${project.name}` : `Remove ${project.name}`}
+                          title={confirmId === project.id ? 'Click again to confirm' : 'Remove'}
                         >
-                          {deletingId === p.id ? <Loader2 size={12} className="spinner" /> : <Trash2 size={12} />}
-                          <span className="btn-text">{confirmId === p.id ? 'Click to Confirm' : 'Remove'}</span>
+                          {deletingId === project.id ? <Loader2 size={12} className="spinner" /> : <Trash2 size={12} />}
+                          <span className="btn-text">{confirmId === project.id ? 'Confirm' : 'Remove'}</span>
                         </button>
                       </div>
                     </div>
@@ -318,41 +316,76 @@ export default function App() {
                 )}
               </div>
 
-              {/* Side panel */}
               {selectedProject && (
-                <ProjectDetailPanel
-                  project={selectedProject}
-                  onClose={() => setSelectedProject(null)}
-                />
+                <ProjectDetailPanel project={selectedProject} onClose={() => setSelectedProject(null)} />
               )}
             </div>
           </>
         ) : (
-          <SettingsPage onBackendCheck={checkBackend} mcpConfig={mcpConfig} />
+          <SettingsPage onBackendCheck={checkBackend} backendOnline={backendOnline} mcpConfig={mcpConfig} />
         )}
       </main>
 
       {showRegister && (
-        <ProjectWizardModal
-          onClose={() => setShowRegister(false)}
-          onCreated={loadProjects}
-        />
+        <ProjectWizardModal onClose={() => setShowRegister(false)} onCreated={loadProjects} />
       )}
     </div>
   );
 }
 
-function SettingsPage({ onBackendCheck, mcpConfig }: { onBackendCheck: () => void; mcpConfig: McpConfig | null }) {
+type ClientKey = keyof IntegrationStatus;
+
+interface ClientMeta {
+  key: ClientKey;
+  name: string;
+  rootKey: 'mcpServers' | 'servers';
+}
+
+const KNOWN_CLIENTS: ClientMeta[] = [
+  { key: 'gemini', name: 'Gemini', rootKey: 'mcpServers' },
+  { key: 'claude', name: 'Claude Desktop', rootKey: 'mcpServers' },
+  { key: 'cursor', name: 'Cursor', rootKey: 'mcpServers' },
+  { key: 'windsurf', name: 'Windsurf', rootKey: 'mcpServers' },
+  { key: 'claudeCode', name: 'Claude Code', rootKey: 'mcpServers' },
+  { key: 'vscode', name: 'VS Code', rootKey: 'servers' },
+];
+
+function resolvePlatformCommand(mcpConfig: McpConfig | null) {
+  if (!mcpConfig) return { command: '', args: [] as string[] };
+  let command = mcpConfig.command;
+  const isWindows = navigator.userAgent.includes('Win');
+  if (isWindows && command.endsWith('kontext-mcp')) {
+    command += '.exe';
+  } else if (!isWindows && command.endsWith('kontext-mcp.exe')) {
+    command = command.slice(0, -4);
+  }
+  return { command, args: mcpConfig.args || [] };
+}
+
+function SettingsPage({
+  onBackendCheck,
+  backendOnline,
+  mcpConfig,
+}: {
+  onBackendCheck: () => void;
+  backendOnline: boolean | null;
+  mcpConfig: McpConfig | null;
+}) {
   const [integrationStatus, setIntegrationStatus] = useState<IntegrationStatus | null>(null);
-  const [installing, setInstalling] = useState<'gemini' | 'claude' | null>(null);
-  const [installedSuccess, setInstalledSuccess] = useState<'gemini' | 'claude' | null>(null);
+  const [busyClient, setBusyClient] = useState<string | null>(null);
+  const [flashSuccess, setFlashSuccess] = useState<string | null>(null);
+  const [customPath, setCustomPath] = useState('');
+  const [customRootKey, setCustomRootKey] = useState<'mcpServers' | 'servers'>('mcpServers');
+  const [customMsg, setCustomMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [copiedCmd, setCopiedCmd] = useState(false);
+  const [copiedJson, setCopiedJson] = useState(false);
 
   const loadIntegrations = async () => {
     try {
       const status = await checkIntegrations();
       setIntegrationStatus(status);
-    } catch (e) {
-      console.error('Failed to load integrations', e);
+    } catch (error) {
+      console.error('Failed to load integrations', error);
     }
   };
 
@@ -360,158 +393,307 @@ function SettingsPage({ onBackendCheck, mcpConfig }: { onBackendCheck: () => voi
     loadIntegrations();
   }, []);
 
-  const handleInstallIntegration = async (target: 'gemini' | 'claude', path: string) => {
-    if (!mcpConfig) return;
-    setInstalling(target);
-    try {
-      let finalCommand = mcpConfig.command;
-      const isWindows = navigator.userAgent.includes('Win');
-      
-      if (isWindows && finalCommand.endsWith('kontext-mcp')) {
-        finalCommand += '.exe';
-      } else if (!isWindows && finalCommand.endsWith('kontext-mcp.exe')) {
-        finalCommand = finalCommand.slice(0, -4);
-      }
+  const resolvedMcp = resolvePlatformCommand(mcpConfig);
+  const universalJsonSnippet = JSON.stringify({
+    mcpServers: {
+      kontext: {
+        command: resolvedMcp.command || 'kontext-mcp',
+        args: resolvedMcp.args,
+      },
+    },
+  }, null, 2);
 
-      await installIntegration(path, finalCommand, mcpConfig.args);
-      await loadIntegrations();
-      setInstalledSuccess(target);
-      setTimeout(() => setInstalledSuccess(null), 2000);
-    } catch (e) {
-      console.error(`Failed to install ${target} integration`, e);
-    } finally {
-      setInstalling(null);
+  const handleCopy = (text: string, which: 'cmd' | 'json') => {
+    navigator.clipboard.writeText(text);
+    if (which === 'cmd') {
+      setCopiedCmd(true);
+      setTimeout(() => setCopiedCmd(false), 1800);
+    } else {
+      setCopiedJson(true);
+      setTimeout(() => setCopiedJson(false), 1800);
     }
   };
 
+  const handleInstallIntegration = async (
+    target: string,
+    configPath: string,
+    rootKey: 'mcpServers' | 'servers' = 'mcpServers'
+  ) => {
+    if (!mcpConfig || !configPath) return;
+    setBusyClient(target);
+    try {
+      const res = await installIntegration(configPath, resolvedMcp.command, resolvedMcp.args, rootKey);
+      if (res.success) {
+        await loadIntegrations();
+        setFlashSuccess(target);
+        setTimeout(() => setFlashSuccess(null), 2000);
+      }
+    } catch (error) {
+      console.error(`Failed to install ${target} integration`, error);
+    } finally {
+      setBusyClient(null);
+    }
+  };
+
+  const handleUninstallIntegration = async (
+    target: string,
+    configPath: string,
+    rootKey: 'mcpServers' | 'servers' = 'mcpServers'
+  ) => {
+    if (!configPath) return;
+    setBusyClient(target);
+    try {
+      await uninstallIntegration(configPath, rootKey);
+      await loadIntegrations();
+    } catch (error) {
+      console.error(`Failed to uninstall ${target} integration`, error);
+    } finally {
+      setBusyClient(null);
+    }
+  };
+
+  const handleBrowseConfig = async () => {
+    const picked = await selectMcpConfigFile();
+    if (picked) {
+      setCustomPath(picked);
+      setCustomMsg(null);
+    }
+  };
+
+  const handleCustomPlug = async () => {
+    if (!customPath.trim() || !mcpConfig) return;
+    setBusyClient('custom');
+    setCustomMsg(null);
+    try {
+      const res = await installIntegration(customPath.trim(), resolvedMcp.command, resolvedMcp.args, customRootKey);
+      if (res.success) {
+        setCustomMsg({ type: 'ok', text: 'Client connected.' });
+        await loadIntegrations();
+      } else {
+        setCustomMsg({ type: 'err', text: res.error || 'Could not update config.' });
+      }
+    } catch (error: any) {
+      setCustomMsg({ type: 'err', text: error?.message || 'Could not update config.' });
+    } finally {
+      setBusyClient(null);
+    }
+  };
+
+  const connectedCount = integrationStatus
+    ? Object.values(integrationStatus).filter(client => client.connected).length
+    : 0;
+
   return (
     <div className="settings-page fade-in">
-      <div className="topbar">
+      <header className="topbar">
         <div className="topbar-left">
-          <h1 className="page-title">Settings</h1>
+          <div className="page-heading">
+            <h1 className="page-title">Settings</h1>
+            <p>Version {APP_VERSION}</p>
+          </div>
         </div>
-      </div>
+        <button
+          className="btn btn-ghost btn-sm icon-btn"
+          onClick={() => { onBackendCheck(); loadIntegrations(); }}
+          title="Refresh"
+          aria-label="Refresh settings"
+        >
+          <RefreshCw size={14} />
+        </button>
+      </header>
 
       <div className="settings-grid">
-        <div className="settings-card glass">
-          <div className="settings-card-header">
-            <Server size={18} />
-            <h3>Core Engine</h3>
+        <section className="settings-card">
+          <div className="settings-card-top">
+            <div className="settings-card-header">
+              <div className="settings-icon-box"><Server size={15} /></div>
+              <h3>Core</h3>
+            </div>
+            <span className={`status-label ${backendOnline ? 'online' : 'offline'}`}>
+              <span className="status-dot" />
+              {backendOnline ? 'Online' : 'Offline'}
+            </span>
           </div>
-          <p className="settings-desc">
-            The FastAPI backend runs locally on port <code>8000</code> and manages the central project registry.
-          </p>
           <div className="settings-code-block">
-            <span className="code-comment"># Status: Running (locally on port 8000)</span>
-            <span>http://127.0.0.1:8000/</span>
+            <span className="code-comment">LOCAL ENDPOINT</span>
+            <span className="font-mono">127.0.0.1:8000</span>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onBackendCheck}>
-            <RefreshCw size={13} /> Recheck Connection
-          </button>
-        </div>
+          <div className="settings-card-footer">
+            <button className="btn btn-ghost btn-sm" onClick={onBackendCheck}>
+              <RefreshCw size={12} /> Check
+            </button>
+          </div>
+        </section>
 
-        <div className="settings-card glass">
-          <div className="settings-card-header">
-            <Zap size={18} />
-            <h3>MCP Server</h3>
+        <section className="settings-card">
+          <div className="settings-card-top">
+            <div className="settings-card-header">
+              <div className="settings-icon-box"><Zap size={15} /></div>
+              <h3>MCP server</h3>
+            </div>
+            <span className="badge badge-muted">stdio</span>
           </div>
-          <p className="settings-desc">
-            The MCP server exposes Kontext tools (<code>get_context</code>, <code>store_decision</code>, <code>store_note</code>) to AI agents via stdio.
-          </p>
-          <div className="settings-code-block" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            {mcpConfig ? (
-              <>
-                <span className="code-comment"># Command</span>
-                <span className="font-mono" style={{ wordBreak: 'break-all', userSelect: 'all' }}>
-                  {mcpConfig.command}
-                </span>
-                {mcpConfig.args && mcpConfig.args.length > 0 && (
-                  <>
-                    <span className="code-comment" style={{ marginTop: '6px' }}># Arguments</span>
-                    <span className="font-mono" style={{ wordBreak: 'break-all', userSelect: 'all' }}>
-                      {mcpConfig.args.join(' ')}
-                    </span>
-                  </>
-                )}
-              </>
-            ) : (
-              <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
-                Configuration unavailable (Backend is offline)
-              </span>
-            )}
+          <div className="settings-code-block">
+            <span className="code-comment">COMMAND</span>
+            <span className="font-mono code-wrap">
+              {mcpConfig ? resolvedMcp.command : 'Unavailable'}
+            </span>
           </div>
-        </div>
+          {mcpConfig && (
+            <div className="settings-card-footer">
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => handleCopy([resolvedMcp.command, ...resolvedMcp.args].join(' '), 'cmd')}
+              >
+                {copiedCmd ? <Check size={12} /> : <Copy size={12} />}
+                {copiedCmd ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+          )}
+        </section>
 
-        <div className="settings-card glass">
-          <div className="settings-card-header">
-            <BrainCircuit size={18} />
-            <h3>Hybrid Architecture</h3>
+        <section className="settings-card settings-card-storage">
+          <div className="settings-card-top">
+            <div className="settings-card-header">
+              <div className="settings-icon-box"><Database size={15} /></div>
+              <h3>Local storage</h3>
+            </div>
+            <span className="badge badge-muted">SQLite</span>
           </div>
-          <p className="settings-desc">
-            Each registered project gets a <code>.kontext/memory.db</code> file inside its own folder. This file can be committed to Git, making your project intelligence portable and shareable.
-          </p>
           <div className="settings-kv">
             <div className="kv-row">
-              <span className="kv-key">Central Registry</span>
-              <span className="kv-val font-mono">core/kontext.db</span>
+              <span className="kv-key">Registry</span>
+              <span className="kv-val font-mono">~/.kontext/kontext.db</span>
             </div>
             <div className="kv-row">
-              <span className="kv-key">Project Memory</span>
-              <span className="kv-val font-mono">{'<project>/.kontext/memory.db'}</span>
+              <span className="kv-key">Project memory</span>
+              <span className="kv-val font-mono">.kontext/memory.db</span>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Global Integrations */}
-        <div className="settings-card glass" style={{ gridColumn: '1 / -1' }}>
-          <div className="settings-card-header">
-            <Plug size={18} />
-            <h3>AI Integrations</h3>
-          </div>
-          <p className="settings-desc">
-            Automatically inject the Kontext MCP server into your global AI clients.
-          </p>
-          
-          <div className="integrations-list">
-            {/* Gemini */}
-            <div className="integration-item">
-              <div className="integration-info">
-                <span className="integration-name">Gemini (Antigravity)</span>
-                <span className="integration-status">
-                  {integrationStatus?.gemini.exists ? 'Config found' : 'No config detected'}
-                </span>
-              </div>
-              <button 
-                className={`btn btn-sm ${installedSuccess === 'gemini' ? 'btn-success' : 'btn-ghost'}`}
-                disabled={!mcpConfig || installing === 'gemini' || installedSuccess === 'gemini'}
-                onClick={() => handleInstallIntegration('gemini', integrationStatus?.gemini.path || '')}
-              >
-                {installing === 'gemini' ? <Loader2 size={13} className="spinner" /> : 
-                 installedSuccess === 'gemini' ? <CheckCircle size={13} /> : <Plus size={13} />}
-                {installedSuccess === 'gemini' ? 'Connected!' : 'Connect'}
-              </button>
+        <section className="settings-card settings-card-wide">
+          <div className="settings-card-top">
+            <div className="settings-card-header">
+              <div className="settings-icon-box"><Plug size={15} /></div>
+              <h3>AI clients</h3>
             </div>
-            
-            {/* Claude Desktop */}
-            <div className="integration-item">
-              <div className="integration-info">
-                <span className="integration-name">Claude Desktop</span>
-                <span className="integration-status">
-                  {integrationStatus?.claude.exists ? 'Config found' : 'No config detected'}
-                </span>
-              </div>
-              <button 
-                className={`btn btn-sm ${installedSuccess === 'claude' ? 'btn-success' : 'btn-ghost'}`}
-                disabled={!mcpConfig || installing === 'claude' || installedSuccess === 'claude'}
-                onClick={() => handleInstallIntegration('claude', integrationStatus?.claude.path || '')}
-              >
-                {installing === 'claude' ? <Loader2 size={13} className="spinner" /> : 
-                 installedSuccess === 'claude' ? <CheckCircle size={13} /> : <Plus size={13} />}
-                {installedSuccess === 'claude' ? 'Connected!' : 'Connect'}
-              </button>
-            </div>
+            <span className="badge badge-muted">{connectedCount} connected</span>
           </div>
-        </div>
+
+          <div className="integrations-grid">
+            {KNOWN_CLIENTS.map(client => {
+              const info = integrationStatus?.[client.key];
+              const isConnected = Boolean(info?.connected);
+              const isBusy = busyClient === client.key;
+              const isFlash = flashSuccess === client.key;
+
+              return (
+                <div
+                  key={client.key}
+                  className={`integration-card ${isConnected ? 'connected' : ''}`}
+                  title={info?.path || 'Config not found'}
+                >
+                  <div className="integration-card-head">
+                    <span className="integration-name">{client.name}</span>
+                    <span className={`integration-state ${isConnected ? 'connected' : ''}`}>
+                      <span />
+                      {isConnected ? 'Connected' : info?.exists ? 'Ready' : 'Not found'}
+                    </span>
+                  </div>
+                  <div className="integration-actions">
+                    <button
+                      className={`btn btn-sm ${isFlash ? 'btn-success' : isConnected ? 'btn-ghost' : 'btn-primary'}`}
+                      disabled={!mcpConfig || isBusy || isFlash}
+                      onClick={() => handleInstallIntegration(client.key, info?.path || '', client.rootKey)}
+                    >
+                      {isBusy ? <Loader2 size={12} className="spinner" /> : isFlash ? <CheckCircle size={12} /> : <Plug size={12} />}
+                      {isFlash ? 'Done' : isConnected ? 'Sync' : 'Connect'}
+                    </button>
+                    {isConnected && (
+                      <button
+                        className="btn btn-ghost btn-sm icon-btn"
+                        disabled={isBusy}
+                        title="Disconnect"
+                        aria-label={`Disconnect ${client.name}`}
+                        onClick={() => handleUninstallIntegration(client.key, info?.path || '', client.rootKey)}
+                      >
+                        <Unplug size={12} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <details className="universal-plugger">
+            <summary className="universal-plugger-header">
+              <div className="settings-card-header">
+                <Terminal size={14} />
+                <h4>Custom client</h4>
+              </div>
+              <Plus size={14} className="custom-client-icon" />
+            </summary>
+
+            <div className="universal-plugger-grid">
+              <div className="universal-injector">
+                <label className="plugger-label">Config file</label>
+                <div className="plugger-input-row">
+                  <input
+                    className="plugger-input font-mono"
+                    placeholder="/path/to/mcp.json"
+                    value={customPath}
+                    onChange={e => setCustomPath(e.target.value)}
+                  />
+                  <button className="btn btn-ghost btn-sm" onClick={handleBrowseConfig}>
+                    <FolderSearch size={13} /> Browse
+                  </button>
+                </div>
+
+                <div className="plugger-controls-row">
+                  <div className="plugger-key-select">
+                    <span className="plugger-label-inline">Root key</span>
+                    <button
+                      type="button"
+                      className={`key-pill ${customRootKey === 'mcpServers' ? 'active' : ''}`}
+                      onClick={() => setCustomRootKey('mcpServers')}
+                    >
+                      mcpServers
+                    </button>
+                    <button
+                      type="button"
+                      className={`key-pill ${customRootKey === 'servers' ? 'active' : ''}`}
+                      onClick={() => setCustomRootKey('servers')}
+                    >
+                      servers
+                    </button>
+                  </div>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    disabled={!mcpConfig || !customPath.trim() || busyClient === 'custom'}
+                    onClick={handleCustomPlug}
+                  >
+                    {busyClient === 'custom' ? <Loader2 size={12} className="spinner" /> : <Plug size={12} />}
+                    Connect
+                  </button>
+                </div>
+                {customMsg && <p className={`plugger-feedback ${customMsg.type}`}>{customMsg.text}</p>}
+              </div>
+
+              <div className="universal-snippet">
+                <div className="snippet-header">
+                  <label className="plugger-label">JSON</label>
+                  <button className="btn btn-ghost btn-sm" onClick={() => handleCopy(universalJsonSnippet, 'json')}>
+                    {copiedJson ? <Check size={12} /> : <Copy size={12} />}
+                    {copiedJson ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <pre className="settings-code-block snippet-pre font-mono">{universalJsonSnippet}</pre>
+              </div>
+            </div>
+          </details>
+        </section>
       </div>
     </div>
   );

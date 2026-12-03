@@ -54,7 +54,7 @@ export default function AddDecisionModal({ projectId, projectName, onClose, onCr
               <GitBranch size={18} />
             </div>
             <div>
-              <h2 className="modal-title">New Architecture Decision</h2>
+              <h2 className="modal-title">New decision</h2>
               <p className="modal-sub-tag">in <span className="highlight">{projectName}</span></p>
             </div>
           </div>
@@ -96,7 +96,7 @@ export default function AddDecisionModal({ projectId, projectName, onClose, onCr
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose} disabled={loading}>Cancel</button>
             <button type="submit" className="btn btn-primary" disabled={loading || !form.title.trim() || !form.decision.trim() || !form.reason.trim()}>
-              {loading ? 'Saving…' : 'Save Decision'}
+              {loading ? 'Saving…' : 'Save'}
             </button>
           </div>
         </form>
