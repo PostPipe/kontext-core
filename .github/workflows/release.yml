@@ -67,20 +67,20 @@ jobs:
           cd ui
           npm ci
 
-      - name: Build Electron App (Linux: AppImage, deb, rpm)
+      - name: "Build Electron App (Linux - AppImage, deb, rpm)"
         if: matrix.platform == 'linux'
         run: |
           cd ui
           npm run electron:build:linux -- -c.directories.output=release
 
-      - name: Build Electron App (Windows: NSIS Setup .exe)
+      - name: "Build Electron App (Windows - NSIS Setup .exe)"
         if: matrix.platform == 'win'
         run: |
           cd ui
           npm run build
           npx electron-builder --win -c.directories.output=release
 
-      - name: Build Electron App (macOS: .dmg)
+      - name: "Build Electron App (macOS - .dmg)"
         if: matrix.platform == 'mac'
         run: |
           cd ui
