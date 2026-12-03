@@ -63,6 +63,7 @@
     "win": {
       "target": "nsis",
       "icon": "public/Kontext.png",
+      "signAndEditExecutable": false,
       "signtoolOptions": {
         "publisherName": "postpipe"
       }

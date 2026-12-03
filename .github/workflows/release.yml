@@ -80,7 +80,7 @@ jobs:
         run: |
           cd ui
           npm run build
-          npx electron-builder --win -c.directories.output=release -c.win.signAndEditExecutable=false
+          npx electron-builder --win -c.directories.output=release
 
       - name: "Build Electron App (macOS - .dmg)"
         if: matrix.platform == 'mac'
