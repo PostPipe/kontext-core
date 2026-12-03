@@ -71,7 +71,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           cd ui
-          npm run electron:build:linux -- -c.directories.output=release
+          npm run electron:build:linux -- --publish never
 
       - name: "Build Electron App (Windows - NSIS Setup .exe)"
         if: matrix.platform == 'win'
@@ -80,13 +80,13 @@ jobs:
         run: |
           cd ui
           npm run build
-          npx electron-builder --win -c.directories.output=release
+          npx electron-builder --win --publish never
 
       - name: "Build Electron App (macOS - .dmg)"
         if: matrix.platform == 'mac'
         run: |
           cd ui
-          npm run electron:build:mac -- -c.directories.output=release
+          npm run electron:build:mac -- --publish never
 
       - name: Upload Platform Artifacts
         uses: actions/upload-artifact@v4
